@@ -173,21 +173,21 @@ export default function CourtDetailPage({ params }: { params: Promise<{ sport: s
         <div className="grid gap-4 sm:grid-cols-2">
           {/* Court Info */}
           <div className="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm">
-            <h2 className="text-sm font-bold text-slate-900 mb-3">Informasi Lapangan</h2>
+            <h2 className="text-sm font-bold text-accent-primary mb-3">Informasi Lapangan</h2>
             <dl className="space-y-2 text-sm">
-              <div className="flex justify-between"><dt className="text-slate-500">Tipe</dt><dd className="font-medium text-slate-900 inline-flex items-center gap-1">{court.indoorType === "indoor" ? (<><Home className="h-3.5 w-3.5" aria-hidden="true" /> Indoor</>) : court.indoorType === "outdoor" ? (<><Sun className="h-3.5 w-3.5" aria-hidden="true" /> Outdoor</>) : (<><TentTree className="h-3.5 w-3.5" aria-hidden="true" /> Semi Outdoor</>)}</dd></div>
-              {court.surfaceType && <div className="flex justify-between"><dt className="text-slate-500">Lantai</dt><dd className="font-medium text-slate-900">{court.surfaceType}</dd></div>}
-              {court.capacity > 0 && <div className="flex justify-between"><dt className="text-slate-500">Kapasitas</dt><dd className="font-medium text-slate-900">{court.capacity} orang</dd></div>}
-              <div className="flex justify-between"><dt className="text-slate-500">Jam Operasional</dt><dd className="font-medium text-slate-900">{venue.openTime?.slice(0, 5)} – {venue.closeTime?.slice(0, 5)}</dd></div>
+              <div className="flex justify-between"><dt className="text-slate-500">Tipe</dt><dd className="font-medium text-accent-primary inline-flex items-center gap-1">{court.indoorType === "indoor" ? (<><Home className="h-3.5 w-3.5" aria-hidden="true" /> Indoor</>) : court.indoorType === "outdoor" ? (<><Sun className="h-3.5 w-3.5" aria-hidden="true" /> Outdoor</>) : (<><TentTree className="h-3.5 w-3.5" aria-hidden="true" /> Semi Outdoor</>)}</dd></div>
+              {court.surfaceType && <div className="flex justify-between"><dt className="text-slate-500">Lantai</dt><dd className="font-medium text-accent-primary">{court.surfaceType}</dd></div>}
+              {court.capacity > 0 && <div className="flex justify-between"><dt className="text-slate-500">Kapasitas</dt><dd className="font-medium text-accent-primary">{court.capacity} orang</dd></div>}
+              <div className="flex justify-between"><dt className="text-slate-500">Jam Operasional</dt><dd className="font-medium text-accent-primary">{venue.openTime?.slice(0, 5)} – {venue.closeTime?.slice(0, 5)}</dd></div>
             </dl>
           </div>
 
           {/* Venue Info */}
           <div className="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm">
-            <h2 className="text-sm font-bold text-slate-900 mb-3">Informasi Venue</h2>
+            <h2 className="text-sm font-bold text-accent-primary mb-3">Informasi Venue</h2>
             <dl className="space-y-2 text-sm">
-              <div className="flex justify-between"><dt className="text-slate-500">Venue</dt><dd className="font-medium text-slate-900">{venue.name}</dd></div>
-              {venue.address && <div className="flex justify-between"><dt className="text-slate-500">Alamat</dt><dd className="font-medium text-slate-900 text-right max-w-[60%]">{venue.address}</dd></div>}
+              <div className="flex justify-between"><dt className="text-slate-500">Venue</dt><dd className="font-medium text-accent-primary">{venue.name}</dd></div>
+              {venue.address && <div className="flex justify-between"><dt className="text-slate-500">Alamat</dt><dd className="font-medium text-accent-primary text-right max-w-[60%]">{venue.address}</dd></div>}
 
             </dl>
           </div>
@@ -195,7 +195,7 @@ export default function CourtDetailPage({ params }: { params: Promise<{ sport: s
 
         {/* Google Maps */}
         <div className="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm">
-          <h2 className="mb-3 flex items-center gap-1.5 text-sm font-bold text-slate-900"><MapPin className="h-4 w-4 text-blue-800" aria-hidden="true" /> Lokasi</h2>
+          <h2 className="mb-3 flex items-center gap-1.5 text-sm font-bold text-accent-primary"><MapPin className="h-4 w-4 text-accent-primary" aria-hidden="true" /> Lokasi</h2>
           <div className="rounded-xl overflow-hidden border border-slate-100">
             <iframe
               title="Lokasi Venue"
@@ -230,13 +230,13 @@ export default function CourtDetailPage({ params }: { params: Promise<{ sport: s
 
         {/* Pricing */}
         <div className="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm">
-          <h2 className="mb-3 flex items-center gap-1.5 text-sm font-bold text-slate-900"><Banknote className="h-4 w-4 text-blue-800" aria-hidden="true" /> Daftar Harga</h2>
+          <h2 className="mb-3 flex items-center gap-1.5 text-sm font-bold text-accent-primary"><Banknote className="h-4 w-4 text-accent-primary" aria-hidden="true" /> Daftar Harga</h2>
           {pricing.length > 0 ? (
             <div className="divide-y divide-slate-100">
               {pricing.map(rule => (
                 <div key={rule.id} className="flex items-center justify-between py-2.5">
                   <div>
-                    <span className="text-sm text-slate-700 font-medium">
+                    <span className="text-sm text-accent-primary font-medium">
                       <span className="inline-flex items-center gap-1">{rule.dayType === "weekday" ? (<><Calendar className="h-3.5 w-3.5" aria-hidden="true" /> Weekday</>) : rule.dayType === "weekend" ? (<><PartyPopper className="h-3.5 w-3.5" aria-hidden="true" /> Weekend</>) : rule.dayType === "holiday" ? (<><Palmtree className="h-3.5 w-3.5" aria-hidden="true" /> Hari Libur</>) : (<><CalendarDays className="h-3.5 w-3.5" aria-hidden="true" /> Semua Hari</>)}</span>
                     </span>
                     <span className="text-xs text-slate-400 ml-2">{rule.startTime?.slice(0, 5)} – {rule.endTime?.slice(0, 5)}</span>
@@ -257,7 +257,7 @@ export default function CourtDetailPage({ params }: { params: Promise<{ sport: s
         {data.reviews && data.reviews.length > 0 && (
           <div className="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm">
             <div className="flex items-center justify-between mb-4">
-              <h2 className="flex items-center gap-1.5 text-sm font-bold text-slate-900">
+              <h2 className="flex items-center gap-1.5 text-sm font-bold text-accent-primary">
                 <Star className="h-4 w-4 text-amber-400 fill-amber-400" aria-hidden={true} /> Ulasan Pelanggan
               </h2>
               {data.rating && data.rating.reviewCount > 0 && (
@@ -278,7 +278,7 @@ export default function CourtDetailPage({ params }: { params: Promise<{ sport: s
                     {r.customerName && <span className="text-xs font-medium text-slate-600">{r.customerName}</span>}
                     <span className="text-xs text-slate-400">{new Date(r.createdAt).toLocaleDateString("id-ID", { day: "numeric", month: "short", year: "numeric" })}</span>
                   </div>
-                  {r.comment && <p className="text-sm text-slate-700">{r.comment}</p>}
+                  {r.comment && <p className="text-sm text-accent-primary">{r.comment}</p>}
                 </div>
               ))}
             </div>
@@ -287,11 +287,11 @@ export default function CourtDetailPage({ params }: { params: Promise<{ sport: s
 
         {/* Photos Placeholder */}
         <div className="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm">
-          <h2 className="mb-3 flex items-center gap-1.5 text-sm font-bold text-slate-900"><Camera className="h-4 w-4 text-blue-800" aria-hidden="true" /> Foto Lapangan</h2>
+          <h2 className="mb-3 flex items-center gap-1.5 text-sm font-bold text-accent-primary"><Camera className="h-4 w-4 text-accent-primary" aria-hidden="true" /> Foto Lapangan</h2>
           <div className="grid grid-cols-3 gap-3">
             {[1, 2, 3].map(i => (
               <div key={i} className="aspect-video rounded-xl bg-gradient-to-br from-emerald-50 to-teal-50 flex items-center justify-center border border-slate-100">
-                <SportIcon className="h-9 w-9 text-blue-800 opacity-30" aria-hidden="true" />
+                <SportIcon className="h-9 w-9 text-accent-primary opacity-30" aria-hidden="true" />
               </div>
             ))}
           </div>
@@ -300,7 +300,7 @@ export default function CourtDetailPage({ params }: { params: Promise<{ sport: s
 
         {/* Date & Slot Selection */}
         <div className="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm">
-          <h2 className="mb-4 flex items-center gap-1.5 text-sm font-bold text-slate-900"><Calendar className="h-4 w-4 text-blue-800" aria-hidden="true" /> Pilih Tanggal & Jam</h2>
+          <h2 className="mb-4 flex items-center gap-1.5 text-sm font-bold text-accent-primary"><Calendar className="h-4 w-4 text-accent-primary" aria-hidden="true" /> Pilih Tanggal & Jam</h2>
 
           {/* Date selector */}
           <div className="flex gap-2 overflow-x-auto pb-3 mb-4 scrollbar-hide">
@@ -369,7 +369,7 @@ export default function CourtDetailPage({ params }: { params: Promise<{ sport: s
         {/* Sibling Courts */}
         {siblingCourts.length > 0 && (
           <div className="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm">
-            <h2 className="mb-3 flex items-center gap-1.5 text-sm font-bold text-slate-900"><Trophy className="h-4 w-4 text-blue-800" aria-hidden="true" /> Lapangan Lain di {venue.name}</h2>
+            <h2 className="mb-3 flex items-center gap-1.5 text-sm font-bold text-accent-primary"><Trophy className="h-4 w-4 text-accent-primary" aria-hidden="true" /> Lapangan Lain di {venue.name}</h2>
             <div className="grid gap-3 sm:grid-cols-2">
               {siblingCourts.map(sc => (
                 <Link
@@ -378,7 +378,7 @@ export default function CourtDetailPage({ params }: { params: Promise<{ sport: s
                   className="rounded-xl border border-slate-200 p-3 hover:border-emerald-400 hover:shadow-md transition-all"
                 >
                   <div className="flex items-center justify-between mb-1">
-                    <span className="font-semibold text-slate-900 text-sm">{sc.name}</span>
+                    <span className="font-semibold text-accent-primary text-sm">{sc.name}</span>
                     <span className="text-xs text-slate-500">{sc.indoorType}</span>
                   </div>
                   <span className="text-sm font-bold text-emerald-700">{fmt(sc.basePrice)}/jam</span>
