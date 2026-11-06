@@ -2,7 +2,7 @@
 
 import { useState, useEffect } from "react";
 import Link from "next/link";
-import { CloudRain, CloudDrizzle, CloudLightning, CheckCircle2, Save, BookOpen, HelpCircle, Lightbulb, Settings, FileText, BarChart3, AlertTriangle } from "lucide-react";
+import { CloudRain, CloudDrizzle, CloudLightning, CheckCircle2, Save, BookOpen, HelpCircle, Lightbulb, Settings, FileText, BarChart3, AlertTriangle, ArrowLeft, ChevronDown, ChevronUp } from "lucide-react";
 
 interface RainLevel {
   discountPercent: number;
@@ -147,7 +147,7 @@ export default function OwnerRainDiscountPage() {
       <header className="bg-white border-b border-gray-100 sticky top-0 z-10">
         <div className="max-w-4xl mx-auto px-4 py-4 flex items-center justify-between">
           <div className="flex items-center gap-3">
-            <Link href="/dashboard" className="text-gray-500 hover:text-gray-700">← Dashboard</Link>
+            <Link href="/dashboard" className="inline-flex items-center gap-1.5 min-h-[44px] text-gray-500 hover:text-gray-700"><ArrowLeft aria-hidden={true} className="h-4 w-4" /> Dashboard</Link>
             <h1 className="flex items-center gap-2 text-lg font-black text-gray-900"><CloudRain aria-hidden={true} className="h-5 w-5" /> Diskon Cuaca</h1>
           </div>
           <button
@@ -210,7 +210,7 @@ export default function OwnerRainDiscountPage() {
               <BookOpen aria-hidden={true} className="h-5 w-5 text-blue-600" />
               <span className="font-bold text-blue-900">Pelajari tentang Diskon Cuaca</span>
             </div>
-            <span className="text-blue-500">{showEducation ? "▲" : "▼"}</span>
+            <span className="text-blue-500 inline-flex">{showEducation ? (<ChevronUp aria-hidden={true} className="h-4 w-4" />) : (<ChevronDown aria-hidden={true} className="h-4 w-4" />)}</span>
           </div>
         </button>
 
