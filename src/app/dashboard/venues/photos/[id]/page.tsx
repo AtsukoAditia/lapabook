@@ -3,7 +3,7 @@
 import { useEffect, useState, useCallback } from "react";
 import { useParams } from "next/navigation";
 import Link from "next/link";
-import { LandPlot, Camera, AlertTriangle, X } from "lucide-react";
+import { LandPlot, Camera, AlertTriangle, X, ArrowLeft } from "lucide-react";
 
 interface Court {
   id: string;
@@ -162,8 +162,8 @@ export default function VenuePhotosPage() {
       <div className="space-y-6">
         <div className="flex items-center justify-between">
           <h1 className="text-2xl font-black text-gray-900">Foto Lapangan</h1>
-          <Link href="/dashboard/venues" className="text-emerald-600 text-sm font-medium hover:underline">
-            ← Kembali
+          <Link href="/dashboard/venues" className="inline-flex items-center gap-1.5 min-h-[44px] text-emerald-600 text-sm font-medium hover:underline">
+            <ArrowLeft aria-hidden={true} className="h-4 w-4" /> Kembali
           </Link>
         </div>
         <div className="bg-white rounded-2xl p-12 text-center border border-gray-100">
@@ -182,8 +182,8 @@ export default function VenuePhotosPage() {
           <h1 className="flex items-center gap-2 text-2xl font-black text-gray-900"><Camera aria-hidden={true} className="h-6 w-6" /> Foto Lapangan</h1>
           <p className="text-gray-500 text-sm mt-1">Kelola foto untuk setiap lapangan</p>
         </div>
-        <Link href="/dashboard/venues" className="text-emerald-600 text-sm font-medium hover:underline">
-          ← Kembali
+        <Link href="/dashboard/venues" className="inline-flex items-center gap-1.5 min-h-[44px] text-emerald-600 text-sm font-medium hover:underline">
+          <ArrowLeft aria-hidden={true} className="h-4 w-4" /> Kembali
         </Link>
       </div>
 
