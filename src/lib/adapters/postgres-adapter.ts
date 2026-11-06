@@ -620,6 +620,39 @@ export class PostgresAdapter implements DatabaseAdapter {
     return snakeToCamel(r) as unknown as VoucherRow;
   }
 
+  // ── Platform Settings (Sprint 3) ──
+  async getSetting(key: string): Promise<unknown> {
+    const r = await queryOne<{ value: unknown }>(
+      "SELECT value FROM platform_settings WHERE key = $1",
+      [key],
+    );
+    if (!r) return null;
+    const v = r.value;
+    // pg jsonb bisa string; parse bila perlu
+    if (typeof v === "string") {
+      try { return JSON.parse(v); } catch { return v; }
+    }
+    return v;
+  }
+
+  async setSetting(key: string, value: unknown): Promise<void> {
+    await pool.query(
+      `INSERT INTO platform_settings (key, value, updated_at)
+       VALUES ($1, $2::jsonb, NOW())
+       ON CONFLICT (key) DO UPDATE SET value = $2::jsonb, updated_at = NOW()`,
+      [key, JSON.stringify(value)],
+    );
+  }
+
+  // ── Reminder H-1 (Sprint 3): booking confirmed/paid pada tanggal tertentu ──
+  async getBookingsByDate(date: string): Promise<Booking[]> {
+    const rows = await query<Record<string, unknown>>(
+      "SELECT * FROM bookings WHERE booking_date = $1 AND booking_status IN ('confirmed', 'paid') ORDER BY start_time",
+      [date],
+    );
+    return rows.map(mapBooking);
+  }
+
   async incrementVoucherUsage(code: string): Promise<boolean> {
     const r = await queryOne<{ id: string }>(
       "UPDATE vouchers SET used_count = used_count + 1 WHERE code = $1 AND is_active = true AND (max_uses IS NULL OR used_count < max_uses) RETURNING id",
