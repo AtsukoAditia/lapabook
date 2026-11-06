@@ -149,7 +149,7 @@ export default function AdminSupportPage() {
                 </div>
                 <button
                   onClick={handleClose}
-                  className="px-3 py-1.5 text-xs border border-red-300 text-red-600 rounded-lg hover:bg-red-50"
+                  className="min-h-[44px] px-3 py-1.5 text-xs border border-red-300 text-red-600 rounded-lg hover:bg-red-50"
                 >
                   Tutup
                 </button>
