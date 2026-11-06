@@ -326,6 +326,39 @@ export class GoogleSheetsAdapter implements DatabaseAdapter {
     return bookings.filter((b) => set.has(b.venueId));
   }
 
+  // Sprint 1: sheets fallback — filter in-memory (dev path)
+  async getOwnerStats(_ownerId: string) {
+    const all = await this.getBookings();
+    return {
+      totalBookings: all.length,
+      pendingBookings: all.filter((b) => b.bookingStatus === "waiting_payment" || b.bookingStatus === "waiting_verification").length,
+      confirmedBookings: all.filter((b) => b.bookingStatus === "confirmed").length,
+      totalRevenue: all.filter((b) => b.paymentStatus === "paid").reduce((s, b) => s + b.totalPrice, 0),
+      totalCourts: 0, activeCourts: 0,
+    };
+  }
+  async getOwnerAnalytics(_ownerId: string) {
+    return { revenueThisMonth: 0, revenueLastMonth: 0, totalBookings: 0, occupancyRate: 0, revenueByCourt: [], revenueByMonth: [], recentBookings: [], topCustomers: [] };
+  }
+  async getBookingsPaged(filter: { status?: string; venueId?: string; courtId?: string; search?: string }, limit: number, offset: number) {
+    let all = await this.getBookings();
+    if (filter.status) all = all.filter((b) => b.bookingStatus === filter.status);
+    if (filter.venueId) all = all.filter((b) => b.venueId === filter.venueId);
+    if (filter.courtId) all = all.filter((b) => b.courtId === filter.courtId);
+    if (filter.search) { const s = filter.search.toLowerCase(); all = all.filter((b) => b.bookingCode.toLowerCase().includes(s) || b.customerName.toLowerCase().includes(s) || b.customerPhone.includes(s)); }
+    return { data: all.slice(offset, offset + limit), total: all.length };
+  }
+  async getCommissionSummary() {
+    const all = (await this.getBookings()).filter((b) => b.bookingStatus === "confirmed" || b.bookingStatus === "completed");
+    const totalRevenue = all.reduce((s, b) => s + b.totalPrice, 0);
+    return { totalRevenue, totalCommission: 0, ownerPayout: totalRevenue, venueCount: 0, venues: [] as Record<string, unknown>[] };
+  }
+  async getRevenueAnalytics(): Promise<Record<string, unknown>> { return {}; }
+  async getBookingByProofUrl(filename: string) {
+    const all = await this.getBookings();
+    return all.find((b) => b.paymentProofUrl?.endsWith(`/${filename}`)) ?? null;
+  }
+
   async getBookingByCode(code: string): Promise<Booking | null> {
     // ponytail: sheets full-scan, add column index when perf matters
     const doc = await getSpreadsheet();

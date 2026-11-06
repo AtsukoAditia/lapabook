@@ -383,6 +383,169 @@ export class PostgresAdapter implements DatabaseAdapter {
     return rows.map((r) => mapRow<Venue>(r));
   }
 
+  // Bookings - scoped aggregate (Sprint 1, anti full-scan)
+  async getOwnerStats(ownerId: string): Promise<{
+    totalBookings: number; pendingBookings: number; confirmedBookings: number;
+    totalRevenue: number; totalCourts: number; activeCourts: number;
+  }> {
+    const r = await queryOne<Record<string, unknown>>(
+      `WITH owner_venues AS (SELECT id FROM venues WHERE owner_id = $1),
+       owner_courts AS (SELECT id, COALESCE(is_active, true) AS is_active FROM courts WHERE venue_id IN (SELECT id FROM owner_venues)),
+       owner_bookings AS (SELECT booking_status, payment_status, total_price FROM bookings WHERE court_id IN (SELECT id FROM owner_courts))
+       SELECT (SELECT COUNT(*)::int FROM owner_bookings) AS total_bookings,
+              (SELECT COUNT(*)::int FROM owner_bookings WHERE booking_status IN ('waiting_payment','waiting_verification')) AS pending_bookings,
+              (SELECT COUNT(*)::int FROM owner_bookings WHERE booking_status = 'confirmed') AS confirmed_bookings,
+              COALESCE((SELECT SUM(total_price)::float FROM owner_bookings WHERE payment_status = 'paid'), 0) AS total_revenue,
+              (SELECT COUNT(*)::int FROM owner_courts) AS total_courts,
+              (SELECT COUNT(*)::int FROM owner_courts WHERE is_active) AS active_courts`,
+      [ownerId],
+    );
+    return {
+      totalBookings: (r?.totalBookings as number) ?? 0,
+      pendingBookings: (r?.pendingBookings as number) ?? 0,
+      confirmedBookings: (r?.confirmedBookings as number) ?? 0,
+      totalRevenue: (r?.totalRevenue as number) ?? 0,
+      totalCourts: (r?.totalCourts as number) ?? 0,
+      activeCourts: (r?.activeCourts as number) ?? 0,
+    };
+  }
+
+  async getOwnerAnalytics(ownerId: string): Promise<{
+    revenueThisMonth: number; revenueLastMonth: number; totalBookings: number;
+    occupancyRate: number;
+    revenueByCourt: { label: string; value: number; venueName: string }[];
+    revenueByMonth: { label: string; value: number }[];
+    recentBookings: Record<string, unknown>[];
+    topCustomers: { name: string; phone: string; totalSpent: number; bookingCount: number }[];
+  }> {
+    const rows = await query<Record<string, unknown>>(
+      `SELECT b.id, b.booking_code, b.customer_name, b.customer_phone, c.name AS court_name,
+              v.name AS venue_name, b.booking_date, b.start_time, b.end_time, b.total_price,
+              b.booking_status, b.payment_status, b.duration_minutes, v.id AS venue_id, c.id AS court_id
+       FROM bookings b
+       JOIN courts c ON c.id = b.court_id
+       JOIN venues v ON v.id = c.venue_id AND v.id = b.venue_id
+       WHERE v.owner_id = $1
+       ORDER BY b.created_at DESC`,
+      [ownerId],
+    );
+    // NOTE: agregasi ringan tetap di JS dari rows yang sudah scoped per owner
+    // (bukan full-scan semua bookings). ponytail: pindah GROUP BY ke SQL bila rows >10K.
+    const now = new Date();
+    const thisMonth = now.getMonth(); const thisYear = now.getFullYear();
+    const lastMonth = thisMonth === 0 ? 11 : thisMonth - 1;
+    const lastMonthYear = thisMonth === 0 ? thisYear - 1 : thisYear;
+    const paid = rows.filter((b) => b.paymentStatus === "paid" || b.bookingStatus === "confirmed" || b.bookingStatus === "completed");
+    const sum = (xs: Record<string, unknown>[]) => xs.reduce((s, b) => s + Number(b.totalPrice ?? 0), 0);
+    const inMonth = (b: Record<string, unknown>, m: number, y: number) => {
+      const d = new Date(b.bookingDate as string); return d.getMonth() === m && d.getFullYear() === y;
+    };
+    const revenueThisMonth = sum(paid.filter((b) => inMonth(b, thisMonth, thisYear)));
+    const revenueLastMonth = sum(paid.filter((b) => inMonth(b, lastMonth, lastMonthYear)));
+    const thirtyDaysAgo = new Date(now); thirtyDaysAgo.setDate(thirtyDaysAgo.getDate() - 30);
+    const recentConfirmed = rows.filter((b) => (b.bookingStatus === "confirmed" || b.bookingStatus === "completed") && new Date(b.bookingDate as string) >= thirtyDaysAgo);
+    const bookedHours = recentConfirmed.reduce((s, b) => s + (Number(b.durationMinutes) || 60) / 60, 0);
+    const courtIds = new Set(rows.map((b) => String(b.courtId)));
+    const availableHours = courtIds.size * 30 * 10;
+    const occupancyRate = availableHours > 0 ? Math.round((bookedHours / availableHours) * 100) : 0;
+    const courtMap: Record<string, { label: string; value: number; venueName: string }> = {};
+    for (const b of paid) {
+      const cid = String(b.courtId);
+      if (!courtMap[cid]) courtMap[cid] = { label: String(b.courtName ?? "-"), value: 0, venueName: String(b.venueName ?? "") };
+      courtMap[cid].value += Number(b.totalPrice ?? 0);
+    }
+    const revenueByCourt = Object.values(courtMap);
+    const revenueByMonth: { label: string; value: number }[] = [];
+    for (let i = 5; i >= 0; i--) {
+      const d = new Date(thisYear, thisMonth - i, 1);
+      revenueByMonth.push({ label: d.toLocaleDateString("id-ID", { month: "short", year: "2-digit" }), value: sum(paid.filter((b) => inMonth(b, d.getMonth(), d.getFullYear()))) });
+    }
+    const recentBookings = rows.slice(0, 10).map((b) => ({
+      id: b.id, bookingCode: b.bookingCode, customerName: b.customerName, courtName: b.courtName ?? "-",
+      venueName: b.venueName ?? "-", bookingDate: b.bookingDate, startTime: b.startTime, endTime: b.endTime,
+      totalPrice: Number(b.totalPrice ?? 0), bookingStatus: b.bookingStatus, paymentStatus: b.paymentStatus,
+    }));
+    const custMap: Record<string, { name: string; phone: string; totalSpent: number; bookingCount: number }> = {};
+    for (const b of paid) {
+      const key = String(b.customerPhone ?? b.customerName ?? "unknown");
+      if (!custMap[key]) custMap[key] = { name: String(b.customerName ?? ""), phone: String(b.customerPhone ?? ""), totalSpent: 0, bookingCount: 0 };
+      custMap[key].totalSpent += Number(b.totalPrice ?? 0); custMap[key].bookingCount += 1;
+    }
+    const topCustomers = Object.values(custMap).sort((a, b) => b.totalSpent - a.totalSpent).slice(0, 10);
+    return { revenueThisMonth, revenueLastMonth, totalBookings: rows.length, occupancyRate, revenueByCourt, revenueByMonth, recentBookings, topCustomers };
+  }
+
+  async getBookingsPaged(filter: { status?: string; venueId?: string; courtId?: string; search?: string }, limit: number, offset: number): Promise<{ data: Booking[]; total: number }> {
+    const conds: string[] = []; const vals: unknown[] = []; let i = 1;
+    if (filter.status) { conds.push(`booking_status = $${i++}`); vals.push(filter.status); }
+    if (filter.venueId) { conds.push(`venue_id = $${i++}`); vals.push(filter.venueId); }
+    if (filter.courtId) { conds.push(`court_id = $${i++}`); vals.push(filter.courtId); }
+    if (filter.search) { conds.push(`(booking_code ILIKE $${i} OR customer_name ILIKE $${i} OR customer_phone ILIKE $${i})`); vals.push(`%${filter.search}%`); i++; }
+    const where = conds.length ? `WHERE ${conds.join(" AND ")}` : "";
+    const rows = await query<Record<string, unknown>>(`SELECT * FROM bookings ${where} ORDER BY created_at DESC, id DESC LIMIT $${i} OFFSET $${i + 1}`, [...vals, limit, offset]);
+    const cnt = await queryOne<{ total: string }>(`SELECT COUNT(*)::text AS total FROM bookings ${where}`, vals);
+    return { data: rows.map(mapBooking), total: Number(cnt?.total ?? 0) };
+  }
+
+  async getCommissionSummary(): Promise<{ totalRevenue: number; totalCommission: number; ownerPayout: number; venueCount: number; venues: Record<string, unknown>[] }> {
+    const rows = await query<Record<string, unknown>>(
+      `SELECT v.id, v.name, v.commission_rate, v.platform_fee_type, v.platform_fee_value,
+              COALESCE(b.cnt, 0)::int AS booking_count, COALESCE(b.revenue, 0)::float AS total_revenue
+       FROM venues v
+       LEFT JOIN LATERAL (SELECT COUNT(*) AS cnt, SUM(total_price) AS revenue FROM bookings WHERE venue_id = v.id AND booking_status IN ('confirmed','completed')) b ON true
+       ORDER BY total_revenue DESC`,
+    );
+    const venues = rows.map((r) => {
+      const rate = (r.commissionRate as number) ?? 10;
+      const feeType = (r.platformFeeType as string) ?? "percentage";
+      const feeValue = (r.platformFeeValue as number) ?? 0;
+      const totalRevenue = (r.totalRevenue as number) ?? 0;
+      const bookingCount = (r.bookingCount as number) ?? 0;
+      const totalCommission = feeType === "fixed" ? bookingCount * feeValue : Math.round(totalRevenue * (rate / 100));
+      return { venueId: r.id, venueName: r.name, commissionRate: rate, platformFeeType: feeType, platformFeeValue: feeValue, totalRevenue, totalCommission, ownerPayout: totalRevenue - totalCommission, bookingCount };
+    });
+    const totalRevenue = venues.reduce((s, v) => s + (v.totalRevenue as number), 0);
+    const totalCommission = venues.reduce((s, v) => s + (v.totalCommission as number), 0);
+    return { totalRevenue, totalCommission, ownerPayout: totalRevenue - totalCommission, venueCount: venues.length, venues };
+  }
+
+  async getRevenueAnalytics(): Promise<Record<string, unknown>> {
+    const CONFIRMED = `booking_status IN ('confirmed','completed')`;
+    const [byDate, byHour, byCourt, bySport, byDow, heatmap, monthly, summary] = await Promise.all([
+      query<Record<string, unknown>>(`WITH dates AS (SELECT generate_series((CURRENT_DATE - 29), CURRENT_DATE, interval '1 day')::date AS d) SELECT d::text AS date, COALESCE(SUM(b.total_price), 0)::float AS revenue, COUNT(b.id)::int AS bookings FROM dates x LEFT JOIN bookings b ON b.booking_date = x.d AND ${CONFIRMED} GROUP BY d ORDER BY d`),
+      query<Record<string, unknown>>(`SELECT EXTRACT(HOUR FROM start_time)::int AS hour, COALESCE(SUM(total_price), 0)::float AS revenue, COUNT(*)::int AS bookings FROM bookings WHERE ${CONFIRMED} GROUP BY 1`),
+      query<Record<string, unknown>>(`SELECT c.name, v.name AS venue, COALESCE(SUM(b.total_price), 0)::float AS revenue, COUNT(b.id)::int AS bookings FROM courts c JOIN venues v ON v.id = c.venue_id LEFT JOIN bookings b ON b.court_id = c.id AND ${CONFIRMED} GROUP BY c.id, c.name, v.name HAVING COUNT(b.id) > 0 ORDER BY revenue DESC`),
+      query<Record<string, unknown>>(`SELECT s.name, COALESCE(SUM(b.total_price), 0)::float AS revenue, COUNT(b.id)::int AS bookings FROM sports s LEFT JOIN bookings b ON b.sport_id = s.id AND ${CONFIRMED} GROUP BY s.id, s.name HAVING COUNT(b.id) > 0 ORDER BY revenue DESC`),
+      query<Record<string, unknown>>(`SELECT EXTRACT(DOW FROM booking_date)::int AS dow, COUNT(*)::int AS count FROM bookings WHERE ${CONFIRMED} GROUP BY 1`),
+      query<Record<string, unknown>>(`SELECT EXTRACT(DOW FROM booking_date)::int AS dow, EXTRACT(HOUR FROM start_time)::int AS hour, COUNT(*)::int AS count FROM bookings WHERE ${CONFIRMED} GROUP BY 1, 2`),
+      query<Record<string, unknown>>(`WITH months AS (SELECT generate_series(date_trunc('month', CURRENT_DATE) - interval '11 months', date_trunc('month', CURRENT_DATE), interval '1 month') AS m) SELECT to_char(m, 'Mon YY') AS month, COALESCE(SUM(b.total_price), 0)::float AS revenue, COUNT(b.id)::int AS bookings FROM months x LEFT JOIN bookings b ON date_trunc('month', b.booking_date) = x.m AND ${CONFIRMED} GROUP BY m ORDER BY m`),
+      queryOne<Record<string, unknown>>(`SELECT COALESCE(SUM(total_price), 0)::float AS total_revenue, COUNT(*)::int AS total_bookings FROM bookings WHERE ${CONFIRMED}`),
+    ]);
+    const totalRevenue = (summary?.totalRevenue as number) ?? 0;
+    const totalBookings = (summary?.totalBookings as number) ?? 0;
+    const avgBookingValue = totalBookings > 0 ? Math.round(totalRevenue / totalBookings) : 0;
+    const monthlyArr = monthly.map((r) => ({ month: r.month, revenue: r.revenue, bookings: r.bookings }));
+    const thisMonthRevenue = (monthlyArr[monthlyArr.length - 1]?.revenue as number) ?? 0;
+    const lastMonthRevenue = (monthlyArr[monthlyArr.length - 2]?.revenue as number) ?? 0;
+    const monthlyGrowth = lastMonthRevenue > 0 ? Math.round(((thisMonthRevenue - lastMonthRevenue) / lastMonthRevenue) * 100) : 0;
+    const hourMap = new Map(byHour.map((r) => [r.hour, r]));
+    const revenueByHour = Array.from({ length: 24 }, (_, h) => ({ hour: h, revenue: (hourMap.get(h)?.revenue as number) ?? 0, bookings: (hourMap.get(h)?.bookings as number) ?? 0 }));
+    const dayNames = ["Min", "Sen", "Sel", "Rab", "Kam", "Jum", "Sab"];
+    const dowMap = new Map(byDow.map((r) => [r.dow, r.count]));
+    const bookingsByDay = dayNames.map((name, i) => ({ name, count: (dowMap.get(i) as number) ?? 0 }));
+    const heatmapData: number[][] = Array.from({ length: 7 }, () => Array(24).fill(0));
+    for (const r of heatmap) heatmapData[((r.dow as number) + 6) % 7][r.hour as number] = r.count as number;
+    const sportColors = ["#10b981", "#f59e0b", "#3b82f6", "#ef4444", "#8b5cf6", "#ec4899", "#06b6d4", "#84cc16"];
+    let colorIdx = 0;
+    const revenueBySport = bySport.map((r) => ({ name: r.name, revenue: r.revenue, bookings: r.bookings, color: sportColors[colorIdx++ % sportColors.length] }));
+    return { summary: { totalRevenue, totalBookings, avgBookingValue, thisMonthRevenue, lastMonthRevenue, monthlyGrowth }, revenueByDate: byDate, revenueByHour, revenueByCourt: byCourt, revenueBySport, bookingsByDay, heatmapData, monthlyTrend: monthlyArr };
+  }
+
+  async getBookingByProofUrl(filename: string): Promise<Booking | null> {
+    const r = await queryOne<Record<string, unknown>>("SELECT * FROM bookings WHERE payment_proof_url LIKE '%' || $1 LIMIT 1", [filename]);
+    return r ? mapBooking(r) : null;
+  }
+
   // ── Bookings ──
   async getBookings(): Promise<Booking[]> {
     const rows = await query<Record<string, unknown>>("SELECT * FROM bookings ORDER BY created_at DESC");
