@@ -1134,4 +1134,40 @@ export class GoogleSheetsAdapter implements DatabaseAdapter {
   async getVoucherByCode(): Promise<VoucherRow | null> { throw new Error('Not implemented in GoogleSheets'); }
   async incrementVoucherUsage(): Promise<boolean> { throw new Error('Not implemented in GoogleSheets'); }
 
+  // ── Platform Settings (Sprint 3): sheet "settings" key/value JSON ──
+  async getSetting(key: string): Promise<unknown> {
+    const doc = await getSpreadsheet();
+    const sheet = doc.sheetsByTitle["settings"];
+    if (!sheet) return null;
+    const rows = await sheet.getRows();
+    const found = rows.find((r) => String(r.get("key") ?? "") === key);
+    if (!found) return null;
+    const raw = String(found.get("value") ?? "null");
+    try { return JSON.parse(raw); } catch { return raw; }
+  }
+  async setSetting(key: string, value: unknown): Promise<void> {
+    const doc = await getSpreadsheet();
+    const sheet = doc.sheetsByTitle["settings"];
+    if (!sheet) throw new Error("Settings sheet not found");
+    const rows = await sheet.getRows();
+    const found = rows.find((r) => String(r.get("key") ?? "") === key);
+    const raw = JSON.stringify(value);
+    const now = new Date().toISOString();
+    if (found) {
+      found.set("value", raw);
+      found.set("updated_at", now);
+      await found.save();
+      return;
+    }
+    await sheet.addRow({ key, value: raw, updated_at: now });
+  }
+
+  // ── Reminder H-1 (Sprint 3) ──
+  async getBookingsByDate(date: string): Promise<Booking[]> {
+    const bookings = await this.getBookings();
+    return bookings.filter(
+      (b) => b.bookingDate === date && (b.bookingStatus === "confirmed" || b.bookingStatus === "paid"),
+    );
+  }
+
 }
