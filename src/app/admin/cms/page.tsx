@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { Info, Lock, ClipboardList, Phone, CheckCircle2, FileText, Save, Pencil, type LucideIcon } from "lucide-react";
+import { Info, Lock, ClipboardList, Phone, CheckCircle2, FileText, Save, Pencil, ArrowLeft, type LucideIcon } from "lucide-react";
 import AdminLayout from "@/components/admin/AdminLayout";
 
 interface CmsPage {
@@ -125,8 +125,8 @@ export default function AdminCmsPage() {
         ) : (
           <div className="space-y-6">
             <div className="flex items-center gap-4">
-              <button onClick={() => setEditing(null)} className="text-gray-500 hover:text-gray-700 font-medium">
-                ← Kembali
+              <button onClick={() => setEditing(null)} className="inline-flex items-center gap-1.5 min-h-[44px] text-gray-500 hover:text-gray-700 font-medium">
+                <ArrowLeft aria-hidden={true} className="h-4 w-4" /> Kembali
               </button>
               <h2 className="text-lg font-bold text-gray-900">Edit: {currentLabel}</h2>
               <button
