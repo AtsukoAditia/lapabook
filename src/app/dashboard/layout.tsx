@@ -4,7 +4,7 @@ import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
 import type { LucideIcon } from "lucide-react";
-import { BarChart3, ClipboardList, LandPlot, Building2, TrendingUp, Settings, Wallet, Zap, LogOut, Menu } from "lucide-react";
+import { BarChart3, ClipboardList, LandPlot, Building2, TrendingUp, Settings, Wallet, Zap, LogOut, Menu, Users } from "lucide-react";
 
 interface OwnerLayoutProps {
   children: React.ReactNode;
@@ -15,16 +15,25 @@ interface OwnerSession {
   userId: string;
   email: string;
   ownerId: string;
+  assignedVenueIds?: string[];
 }
 
-const navItems: { href: string; label: string; icon: LucideIcon }[] = [
+const ownerNav: { href: string; label: string; icon: LucideIcon }[] = [
   { href: "/dashboard", label: "Dashboard", icon: BarChart3 },
+  { href: "/dashboard/kasir", label: "Kasir", icon: Zap },
   { href: "/dashboard/bookings", label: "Booking", icon: ClipboardList },
   { href: "/dashboard/courts", label: "Lapangan", icon: LandPlot },
   { href: "/dashboard/venues", label: "Venue Saya", icon: Building2 },
+  { href: "/dashboard/staff", label: "Staf Kasir", icon: Users },
   { href: "/dashboard/analytics", label: "Analytics", icon: TrendingUp },
   { href: "/dashboard/payouts", label: "Penarikan", icon: Wallet },
   { href: "/dashboard/settings", label: "Pengaturan", icon: Settings },
+];
+
+const staffNav: { href: string; label: string; icon: LucideIcon }[] = [
+  { href: "/dashboard/kasir", label: "Kasir", icon: Zap },
+  { href: "/dashboard/bookings", label: "Booking", icon: ClipboardList },
+  { href: "/dashboard/courts", label: "Lapangan", icon: LandPlot },
 ];
 
 export default function OwnerLayout({ children }: OwnerLayoutProps) {
@@ -47,11 +56,15 @@ export default function OwnerLayout({ children }: OwnerLayoutProps) {
       .then((res) => res.json())
       .then((data) => {
         if (cancelled) return;
-        if (!data.user || data.user.role !== "owner") {
+        if (!data.user || (data.user.role !== "owner" && data.user.role !== "venue_staff")) {
           router.replace("/dashboard/login");
           return;
         }
         setSession(data.user);
+        // Kasir langsung ke /dashboard/kasir; blokir payout/analytics/settings/staff/analitik
+        if (data.user.role === "venue_staff" && ["/dashboard", "/dashboard/payouts", "/dashboard/analytics", "/dashboard/settings", "/dashboard/staff", "/dashboard/venues"].some((p) => pathname === p || pathname.startsWith(p + "/"))) {
+          router.replace("/dashboard/kasir");
+        }
       })
       .catch(() => {
         if (!cancelled) router.replace("/dashboard/login");
@@ -112,7 +125,7 @@ export default function OwnerLayout({ children }: OwnerLayoutProps) {
           </div>
 
           <nav className="p-4 space-y-1">
-            {navItems.map((item) => {
+            {(session.role === "venue_staff" ? staffNav : ownerNav).map((item) => {
               const isActive = pathname === item.href || (item.href !== "/dashboard" && pathname.startsWith(item.href));
               return (
                 <Link
@@ -139,7 +152,7 @@ export default function OwnerLayout({ children }: OwnerLayoutProps) {
               </div>
               <div className="flex-1 min-w-0">
                 <p className="text-sm font-medium text-gray-900 truncate">{session.email}</p>
-                <p className="text-xs text-gray-500">Owner</p>
+                <p className="text-xs text-gray-500">{session.role === "venue_staff" ? "Kasir" : "Owner"}</p>
               </div>
               <button
                 onClick={async () => {
