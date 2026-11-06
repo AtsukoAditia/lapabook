@@ -438,4 +438,11 @@ export interface DatabaseAdapter {
   // Vouchers
   getVoucherByCode(code: string): Promise<VoucherRow | null>;
   incrementVoucherUsage(code: string): Promise<boolean>;
+
+  // Platform Settings (Sprint 3: CMS/SEO key-value, DB dulu fallback JSON)
+  getSetting(key: string): Promise<unknown>;
+  setSetting(key: string, value: unknown): Promise<void>;
+
+  // Reminder H-1 (Sprint 3: booking confirmed pada tanggal tertentu)
+  getBookingsByDate(date: string): Promise<Booking[]>;
 }
