@@ -162,7 +162,7 @@ export default function ReferralPage() {
                 <p className="text-3xl font-extrabold tracking-widest text-emerald-700">{data.referralCode}</p>
                 <button
                   onClick={copyCode}
-                  className="rounded-lg bg-emerald-100 px-3 py-1.5 text-xs font-bold text-emerald-700 hover:bg-emerald-200 transition"
+                  className="min-h-[44px] rounded-lg bg-emerald-100 px-3 py-1.5 text-xs font-bold text-emerald-700 hover:bg-emerald-200 transition"
                 >
                   {copied ? <span className="inline-flex items-center gap-1"><Check className="h-3 w-3" aria-hidden={true} /> Copied!</span> : <span className="inline-flex items-center gap-1"><Copy className="h-3 w-3" aria-hidden={true} /> Copy</span>}
                 </button>
