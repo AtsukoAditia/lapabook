@@ -152,7 +152,7 @@ export default function AdminPaymentsPage() {
 
                     <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
                       <div className="flex items-center gap-2">
-                        <span className="flex h-7 w-7 items-center justify-center rounded-lg bg-blue-50"><User aria-hidden={true} className="h-4 w-4 text-blue-600" /></span>
+                        <span className="flex h-7 w-7 items-center justify-center rounded-lg bg-slate-100"><User aria-hidden={true} className="h-4 w-4 text-accent-primary" /></span>
                         <div>
                           <p className="text-xs text-slate-500">Pelanggan</p>
                           <p className="text-sm font-semibold text-slate-800">
@@ -162,7 +162,7 @@ export default function AdminPaymentsPage() {
                         </div>
                       </div>
                       <div className="flex items-center gap-2">
-                        <span className="flex h-7 w-7 items-center justify-center rounded-lg bg-orange-50"><Building2 aria-hidden={true} className="h-4 w-4 text-orange-600" /></span>
+                        <span className="flex h-7 w-7 items-center justify-center rounded-lg bg-amber-50"><Building2 aria-hidden={true} className="h-4 w-4 text-accent-primary" /></span>
                         <div>
                           <p className="text-xs text-slate-500">Venue / Court</p>
                           <p className="text-sm font-semibold text-slate-800">
@@ -192,14 +192,14 @@ export default function AdminPaymentsPage() {
 
                     {/* Payment proof */}
                     {p.payment_proof_url && (
-                      <div className="mt-3 flex items-center gap-2 rounded-xl border border-blue-200 bg-blue-50 px-3 py-2">
-                        <Paperclip aria-hidden={true} className="h-4 w-4 text-blue-600" />
-                        <span className="text-xs font-medium text-blue-700">Bukti transfer sudah diupload</span>
+                      <div className="mt-3 flex items-center gap-2 rounded-xl border border-slate-200 bg-slate-100 px-3 py-2">
+                        <Paperclip aria-hidden={true} className="h-4 w-4 text-accent-primary" />
+                        <span className="text-xs font-medium text-accent-primary">Bukti transfer sudah diupload</span>
                         <a
                           href={p.payment_proof_url}
                           target="_blank"
                           rel="noopener noreferrer"
-                          className="ml-auto text-xs font-bold text-blue-600 hover:underline"
+                          className="ml-auto text-xs font-bold text-accent-primary hover:underline"
                         >
                           Lihat Bukti <ArrowRight aria-hidden={true} className="h-3.5 w-3.5" />
                         </a>
