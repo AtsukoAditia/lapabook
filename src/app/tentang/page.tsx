@@ -1,45 +1,50 @@
-import { readFile } from "fs/promises";
-import path from "path";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { Zap, Lock, ClipboardList, Phone, Home, type LucideIcon } from "lucide-react";
-
-const SETTINGS_FILE = path.join(process.cwd(), "data", "seo-settings.json");
-const CMS_FILE = path.join(process.cwd(), "data", "cms-pages.json");
+import { getCmsPage } from "@/lib/cms";
+import { getSeoSettingsDBFirst } from "@/lib/settings";
 
 async function getPageContent(slug: string) {
+  // DB-first via cms_content; tentang pakai key cms "tentang".
   try {
-    const raw = await readFile(CMS_FILE, "utf-8").catch(() => "{}");
-    const pages = JSON.parse(raw);
-    return pages[slug] || null;
+    const row = await getCmsPage(slug);
+    if (row?.body) return { content: row.body, metaTitle: row.title };
   } catch {
-    return null;
+    // fallback null di bawah
   }
+  return null;
 }
 
 async function getSeo() {
-  try { return JSON.parse(await readFile(SETTINGS_FILE, "utf-8").catch(() => "{}")); } catch { return {}; }
+  try {
+    return await getSeoSettingsDBFirst();
+  } catch {
+    return {} as Record<string, unknown>;
+  }
 }
 
 export async function generateMetadata(): Promise<Metadata> {
   const page = await getPageContent("tentang");
   const seo = await getSeo();
-  const siteName = seo.siteName || "Lapabook";
+  const siteName = String(seo.siteName ?? "Lapabook");
   const title = page?.metaTitle || `Tentang — ${siteName}`;
-  const description = page?.metaDescription || "Kenalan sama Lapabook, platform booking lapangan olahraga online terbaik di Indonesia.";
+  const description = "Kenalan sama Lapabook, platform booking lapangan olahraga online terbaik di Indonesia.";
+  const ogTitle = String(seo.ogTitle ?? title);
+  const ogDescription = String(seo.ogDescription ?? description);
+  const ogImage = seo.ogImage ? String(seo.ogImage) : undefined;
   return {
     title,
     description,
     openGraph: {
-      title: page?.ogTitle || seo.ogTitle || title,
-      description: page?.ogDescription || seo.ogDescription || description,
-      images: page?.ogImage || seo.ogImage ? [page?.ogImage || seo.ogImage] : undefined,
+      title: ogTitle,
+      description: ogDescription,
+      images: ogImage ? [ogImage] : undefined,
       type: "website",
     },
     twitter: {
       card: "summary_large_image",
-      title: page?.ogTitle || seo.ogTitle || title,
-      description: page?.ogDescription || seo.ogDescription || description,
+      title: ogTitle,
+      description: ogDescription,
     },
   };
 }
