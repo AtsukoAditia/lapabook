@@ -21,7 +21,7 @@ const config: Config = {
           800: '#1a2544',
           900: '#0f172a',
         },
-        accent: {
+        brand: {
           50: '#fff7ed',
           100: '#ffedd5',
           200: '#fed7aa',
@@ -32,6 +32,15 @@ const config: Config = {
           700: '#c2410c',
           800: '#9a3412',
           900: '#7c2d12',
+        },
+        // DESIGN.md §3 semantic slot-status tokens
+        accent: {
+          primary: '#0F172A',
+          emerald: '#10B981',
+          amber: '#F59E0B',
+          cyan: '#06B6D4',
+          violet: '#8B5CF6',
+          rose: '#F43F5E',
         },
         success: {
           50: '#f0fdf4',
@@ -55,8 +64,9 @@ const config: Config = {
         }
       },
       fontFamily: {
-        sans: ['DM Sans', 'system-ui', 'sans-serif'],
-        display: ['DM Sans', 'system-ui', 'sans-serif'],
+        sans: ['Atkinson Hyperlegible', 'system-ui', 'sans-serif'],
+        display: ['Atkinson Hyperlegible', 'system-ui', 'sans-serif'],
+        mono: ['JetBrains Mono', 'ui-monospace', 'monospace'],
       },
       backgroundImage: {
         'gradient-sport': 'linear-gradient(135deg, #1e40af 0%, #3b82f6 50%, #f97316 100%)',
