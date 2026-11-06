@@ -42,7 +42,7 @@ export default function WaitlistButton({ courtId, date, startTime, endTime, disa
   }
   if (state === "snatched") {
     return (
-      <p className="inline-flex min-h-[44px] items-center gap-1.5 rounded-xl bg-blue-50 px-3 py-2 text-xs font-semibold text-blue-700">
+      <p className="inline-flex min-h-[44px] items-center gap-1.5 rounded-xl bg-slate-100 px-3 py-2 text-xs font-semibold text-accent-primary">
         <Check className="h-4 w-4" aria-hidden={true} /> Slot sudah free — lanjut booking sekarang
       </p>
     );
