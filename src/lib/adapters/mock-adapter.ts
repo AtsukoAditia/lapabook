@@ -88,6 +88,7 @@ const g = globalThis as unknown as {
   __lapabookPaymentMethods: PaymentMethod[];
   __lapabookAreas: Area[];
   __lapabookVenueOwners: VenueOwner[];
+  __lapabookVenueStaff: VenueStaff[];
 };
 
 function getBookings(): Booking[] {
