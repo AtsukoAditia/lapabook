@@ -16,6 +16,7 @@ import {
   CheckCircle2,
   ChevronDown,
   MessageCircle,
+  Search,
 } from "lucide-react";
 
 /* ---------- Types (match API rows) ---------- */
@@ -59,10 +60,11 @@ interface Tx {
   created_at: string;
 }
 
-interface PlayerResult {
+interface LookupResult {
   id: string;
   name: string;
-  preferred_sport: string | null;
+  email: string | null;
+  phone: string | null;
 }
 
 interface SplitMember {
@@ -294,26 +296,27 @@ function MembersTab({
   showToast: (m: string) => void;
 }) {
   const [query, setQuery] = useState("");
-  const [results, setResults] = useState<PlayerResult[]>([]);
+  const [results, setResults] = useState<LookupResult[]>([]);
   const [searching, setSearching] = useState(false);
   const [adding, setAdding] = useState<string | null>(null);
   const [removing, setRemoving] = useState<string | null>(null);
   const [formError, setFormError] = useState("");
 
-  // Player search: /api/players returns public player profiles (id + name)
+  // Customer lookup: /api/customers/lookup?q= (HP/email/nama, debounce 300ms)
   useEffect(() => {
+    const q = query.trim();
+    if (q.length < 2) {
+      setResults([]);
+      setSearching(false);
+      return;
+    }
+    setSearching(true);
     const t = setTimeout(async () => {
-      setSearching(true);
       try {
-        const res = await fetch("/api/players");
+        const res = await fetch(`/api/customers/lookup?q=${encodeURIComponent(q)}`);
         const d = await res.json();
-        const list = (d.data ?? []) as PlayerResult[];
-        const q = query.trim().toLowerCase();
-        setResults(
-          (Array.isArray(list) ? list : [])
-            .filter((p) => !q || p.name?.toLowerCase().includes(q))
-            .slice(0, 6),
-        );
+        const list = (d.data ?? []) as LookupResult[];
+        setResults(Array.isArray(list) ? list : []);
       } catch {
         setResults([]);
       } finally {
@@ -376,22 +379,38 @@ function MembersTab({
           <Plus className="w-4 h-4 text-primary-500" />
           Tambah Member
         </h3>
-        <input
-          type="text"
-          value={query}
-          onChange={(e) => setQuery(e.target.value)}
-          placeholder="Cari nama player..."
-          className="w-full border border-gray-300 rounded-xl px-4 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-primary-500 focus:border-transparent"
-        />
+        <label htmlFor="member-search" className="block text-sm font-medium text-gray-700 mb-1.5">
+          Cari Pelanggan
+        </label>
+        <div className="relative">
+          <Search className="w-4 h-4 text-gray-400 absolute left-4 top-1/2 -translate-y-1/2 pointer-events-none" aria-hidden="true" />
+          <input
+            id="member-search"
+            type="search"
+            role="combobox"
+            aria-expanded={results.length > 0}
+            aria-controls="member-search-results"
+            aria-label="Cari pelanggan by nomor HP, email, atau nama"
+            autoComplete="off"
+            value={query}
+            onChange={(e) => setQuery(e.target.value)}
+            placeholder="Cari nomor HP, email, atau nama..."
+            className="w-full min-h-[44px] border border-gray-300 rounded-xl pl-11 pr-4 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-primary-500 focus:border-transparent"
+          />
+        </div>
+        <p className="text-xs text-gray-400 mt-1.5">Ketik min. 2 huruf untuk mencari.</p>
         {formError && <p className="text-sm text-red-600 mt-2">{formError}</p>}
-        <div className="mt-2 divide-y divide-gray-100">
-          {searching && <p className="text-xs text-gray-400 py-2">Mencari...</p>}
+        <div id="member-search-results" role="listbox" aria-label="Hasil pencarian pelanggan" className="mt-2 divide-y divide-gray-100">
+          {searching && <p className="text-xs text-gray-400 py-2" role="status">Mencari...</p>}
+          {!searching && query.trim().length >= 2 && results.length === 0 && (
+            <p className="text-xs text-gray-400 py-2">Tidak ada pelanggan cocok.</p>
+          )}
           {!searching &&
             results.map((p) => (
-              <div key={p.id} className="flex items-center justify-between py-2.5">
+              <div key={p.id} role="option" aria-selected={false} className="flex items-center justify-between gap-3 py-2.5">
                 <div className="min-w-0">
                   <p className="text-sm font-medium text-gray-800 truncate">{p.name}</p>
-                  {p.preferred_sport && <p className="text-xs text-gray-400">{p.preferred_sport}</p>}
+                  <p className="text-xs text-gray-400 truncate">{[p.phone, p.email].filter(Boolean).join(" • ") || "-"}</p>
                 </div>
                 {memberIds.has(p.id) ? (
                   <span className="text-xs text-gray-400 shrink-0">Sudah member</span>
@@ -399,7 +418,8 @@ function MembersTab({
                   <button
                     onClick={() => addMember(p.id)}
                     disabled={adding === p.id}
-                    className="text-xs font-semibold bg-primary-500 hover:bg-primary-600 disabled:bg-gray-300 text-white px-3 py-1.5 rounded-lg transition shrink-0"
+                    aria-label={`Tambah ${p.name} ke wallet`}
+                    className="text-xs font-semibold bg-primary-500 hover:bg-primary-600 disabled:bg-gray-300 text-white px-3 min-h-[44px] rounded-lg transition shrink-0 cursor-pointer"
                   >
                     {adding === p.id ? "..." : "Tambah"}
                   </button>
