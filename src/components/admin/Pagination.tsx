@@ -1,5 +1,7 @@
 "use client";
 
+import { ChevronLeft, ChevronRight } from "lucide-react";
+
 interface PaginationProps {
   page: number;
   totalPages: number;
@@ -19,16 +21,16 @@ export default function Pagination({ page, totalPages, total, onPageChange }: Pa
         <button
           onClick={() => onPageChange(page - 1)}
           disabled={page <= 1}
-          className="rounded-xl bg-blue-900 px-4 py-1.5 text-xs font-bold text-white transition hover:bg-blue-800 disabled:opacity-40 disabled:cursor-not-allowed"
+          className="inline-flex items-center gap-1.5 min-h-[44px] rounded-xl bg-blue-900 px-4 py-1.5 text-xs font-bold text-white transition hover:bg-blue-800 disabled:opacity-40 disabled:cursor-not-allowed"
         >
-          ← Prev
+          <ChevronLeft aria-hidden={true} className="h-4 w-4" /> Prev
         </button>
         <button
           onClick={() => onPageChange(page + 1)}
           disabled={page >= totalPages}
-          className="rounded-xl bg-orange-600 px-4 py-1.5 text-xs font-bold text-white transition hover:bg-orange-500 disabled:opacity-40 disabled:cursor-not-allowed"
+          className="inline-flex items-center gap-1.5 min-h-[44px] rounded-xl bg-orange-600 px-4 py-1.5 text-xs font-bold text-white transition hover:bg-orange-500 disabled:opacity-40 disabled:cursor-not-allowed"
         >
-          Next →
+          Next <ChevronRight aria-hidden={true} className="h-4 w-4" />
         </button>
       </div>
     </div>
