@@ -1,6 +1,6 @@
 import { NextResponse } from "next/server";
-import { cookies } from "next/headers";
-import { verifyToken, OWNER_TOKEN_NAME } from "@/lib/auth/jwt";
+import { OWNER_TOKEN_NAME } from "@/lib/auth/jwt";
+import { requireOwnerOnly } from "@/lib/auth/guards";
 import { Pool } from "pg";
 
 const globalForPg = globalThis as unknown as { __pgPoolOwnerPayouts?: Pool };
@@ -31,13 +31,8 @@ async function getBalance(ownerId: string) {
 
 export async function GET() {
   try {
-    const cookieStore = await cookies();
-    const token = cookieStore.get(OWNER_TOKEN_NAME)?.value;
-    if (!token) return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
-    const session = await verifyToken(token);
-    if (!session || session.role !== "owner" || !session.ownerId) {
-      return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
-    }
+    const session = await requireOwnerOnly();
+    if (!session) return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
     if (process.env.DATABASE_PROVIDER !== "postgres") {
       return NextResponse.json({ error: "Hanya didukung di postgres" }, { status: 501 });
     }
@@ -64,13 +59,8 @@ export async function GET() {
 
 export async function POST(request: Request) {
   try {
-    const cookieStore = await cookies();
-    const token = cookieStore.get(OWNER_TOKEN_NAME)?.value;
-    if (!token) return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
-    const session = await verifyToken(token);
-    if (!session || session.role !== "owner" || !session.ownerId) {
-      return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
-    }
+    const session = await requireOwnerOnly();
+    if (!session) return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
     if (process.env.DATABASE_PROVIDER !== "postgres") {
       return NextResponse.json({ error: "Hanya didukung di postgres" }, { status: 501 });
     }
