@@ -4,6 +4,7 @@ import { use, useEffect, useState, useCallback } from "react";
 import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
 import { getSportVisual } from "@/lib/sport-icons";
+import SearchSlotRibbon from "@/components/mobile/SearchSlotRibbon";
 import {
   Search,
   Home,
@@ -232,7 +233,7 @@ export default function SearchPage({
         </div>
       </div>
 
-      <main className="mx-auto max-w-6xl px-4 py-6 sm:px-6">
+      <main className="mx-auto max-w-6xl px-4 py-6 pb-24 sm:px-6 md:pb-6">
         {/* Filters */}
         <div className="rounded-2xl border border-slate-200 bg-white p-4 shadow-sm mb-6 sm:p-5">
           <form onSubmit={handleSearch} className="space-y-4">
@@ -365,7 +366,7 @@ export default function SearchPage({
                 <Link
                   key={court.courtId}
                   href={`/cari/${sportSlug}/${court.courtId}`}
-                  className="group rounded-2xl border border-slate-200 bg-white shadow-sm transition-all hover:border-emerald-400 hover:shadow-lg hover:-translate-y-1 overflow-hidden"
+                  className="group block overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm transition-all hover:-translate-y-1 hover:border-emerald-400 hover:shadow-lg"
                 >
                   {/* Placeholder image */}
                   <div className="h-40 bg-gradient-to-br from-emerald-50 to-teal-50 flex items-center justify-center relative">
@@ -452,6 +453,9 @@ export default function SearchPage({
                       <span className="rounded-lg bg-emerald-50 px-3 py-1.5 text-xs font-bold text-emerald-700 group-hover:bg-emerald-600 group-hover:text-white transition-colors">
                         Lihat Detail →
                       </span>
+                    </div>
+                    <div className="px-4 pb-4">
+                      <SearchSlotRibbon courtId={court.courtId} sportSlug={sportSlug} />
                     </div>
                   </div>
                 </Link>
