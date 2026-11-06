@@ -2,7 +2,7 @@
 
 import { Suspense, useEffect, useState } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
-import { Check, MapPin, Phone, Clock } from "lucide-react";
+import { Check, MapPin, Phone, Clock, ArrowLeft, ArrowRight } from "lucide-react";
 
 const SPORTS_OPTIONS = [
   { id: "futsal", label: "Futsal" },
@@ -392,7 +392,7 @@ function VenueFormPage() {
               onClick={() => setStep(step - 1)}
               className="px-5 py-2.5 border border-gray-300 text-gray-700 rounded-xl text-sm font-medium hover:bg-gray-50 transition-colors"
             >
-              ← Kembali
+              <ArrowLeft aria-hidden={true} className="h-4 w-4" /> Kembali
             </button>
           ) : (
             <div />
@@ -403,7 +403,7 @@ function VenueFormPage() {
               disabled={!canNext}
               className="px-5 py-2.5 bg-emerald-600 text-white rounded-xl text-sm font-bold hover:bg-emerald-700 transition-colors disabled:opacity-40 disabled:cursor-not-allowed"
             >
-              Selanjutnya →
+              Selanjutnya <ArrowRight aria-hidden={true} className="h-4 w-4" />
             </button>
           ) : (
             <button
