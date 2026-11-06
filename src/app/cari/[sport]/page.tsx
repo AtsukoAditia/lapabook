@@ -69,7 +69,7 @@ function StarRating({ rating, count }: { rating: number; count: number }) {
           </svg>
         ))}
       </div>
-      <span className="text-xs font-semibold text-slate-700">{rating.toFixed(1)}</span>
+      <span className="text-xs font-semibold text-accent-primary">{rating.toFixed(1)}</span>
       <span className="text-xs text-slate-400">({count})</span>
     </div>
   );
@@ -256,7 +256,7 @@ export default function SearchPage({
               <select
                 value={areaId}
                 onChange={(e) => { setAreaId(e.target.value); setPage(1); }}
-                className="rounded-lg border border-slate-300 bg-white py-2.5 px-3 text-sm text-slate-700 focus:border-emerald-500 focus:ring-2 focus:ring-emerald-200 outline-none"
+                className="rounded-lg border border-slate-300 bg-white py-2.5 px-3 text-sm text-accent-primary focus:border-emerald-500 focus:ring-2 focus:ring-emerald-200 outline-none"
               >
                 <option value="">Semua Daerah</option>
                 {areas.map((a) => (
@@ -272,7 +272,7 @@ export default function SearchPage({
                 placeholder="Harga min"
                 value={minPrice}
                 onChange={(e) => { setMinPrice(e.target.value); setPage(1); }}
-                className="rounded-lg border border-slate-300 bg-white py-2.5 px-3 text-sm text-slate-700 focus:border-emerald-500 focus:ring-2 focus:ring-emerald-200 outline-none"
+                className="rounded-lg border border-slate-300 bg-white py-2.5 px-3 text-sm text-accent-primary focus:border-emerald-500 focus:ring-2 focus:ring-emerald-200 outline-none"
               />
 
               {/* Max price */}
@@ -281,14 +281,14 @@ export default function SearchPage({
                 placeholder="Harga max"
                 value={maxPrice}
                 onChange={(e) => { setMaxPrice(e.target.value); setPage(1); }}
-                className="rounded-lg border border-slate-300 bg-white py-2.5 px-3 text-sm text-slate-700 focus:border-emerald-500 focus:ring-2 focus:ring-emerald-200 outline-none"
+                className="rounded-lg border border-slate-300 bg-white py-2.5 px-3 text-sm text-accent-primary focus:border-emerald-500 focus:ring-2 focus:ring-emerald-200 outline-none"
               />
 
               {/* Sort */}
               <select
                 value={sort}
                 onChange={(e) => { setSort(e.target.value); setPage(1); }}
-                className="rounded-lg border border-slate-300 bg-white py-2.5 px-3 text-sm text-slate-700 focus:border-emerald-500 focus:ring-2 focus:ring-emerald-200 outline-none"
+                className="rounded-lg border border-slate-300 bg-white py-2.5 px-3 text-sm text-accent-primary focus:border-emerald-500 focus:ring-2 focus:ring-emerald-200 outline-none"
               >
                 <option value="name">Nama A-Z</option>
                 <option value="price_asc">Harga Terendah</option>
@@ -302,7 +302,7 @@ export default function SearchPage({
               <select
                 value={minRating}
                 onChange={(e) => { setMinRating(e.target.value); setPage(1); }}
-                className="rounded-lg border border-slate-300 bg-white py-2.5 px-3 text-sm text-slate-700 focus:border-emerald-500 focus:ring-2 focus:ring-emerald-200 outline-none"
+                className="rounded-lg border border-slate-300 bg-white py-2.5 px-3 text-sm text-accent-primary focus:border-emerald-500 focus:ring-2 focus:ring-emerald-200 outline-none"
               >
                 <option value="">Semua Rating</option>
                 <option value="1">1+</option>
@@ -346,7 +346,7 @@ export default function SearchPage({
         ) : courts.length === 0 ? (
           <div className="text-center py-20">
             <Search className="mx-auto mb-4 h-12 w-12 text-slate-300" aria-hidden="true" />
-            <p className="text-lg font-semibold text-slate-700 mb-2">
+            <p className="text-lg font-semibold text-accent-primary mb-2">
               Tidak ada lapangan ditemukan
             </p>
             <p className="text-slate-500 mb-6">
@@ -370,10 +370,10 @@ export default function SearchPage({
                 >
                   {/* Placeholder image */}
                   <div className="h-40 bg-gradient-to-br from-emerald-50 to-teal-50 flex items-center justify-center relative">
-                    <SportIcon className="h-14 w-14 opacity-30 text-blue-800" aria-hidden="true" />
+                    <SportIcon className="h-14 w-14 opacity-30 text-accent-primary" aria-hidden="true" />
                     <span className={`absolute top-3 right-3 rounded-full px-2.5 py-1 text-xs font-bold ${
                       court.indoorType === "indoor"
-                        ? "bg-blue-100 text-blue-700"
+                        ? "bg-slate-100 text-accent-primary"
                         : court.indoorType === "outdoor"
                           ? "bg-amber-100 text-amber-700"
                           : "bg-purple-100 text-purple-700"
@@ -407,7 +407,7 @@ export default function SearchPage({
                   </div>
 
                   <div className="p-4">
-                    <h3 className="text-base font-bold text-slate-900 group-hover:text-emerald-700 transition-colors mb-1 truncate">
+                    <h3 className="text-base font-bold text-accent-primary group-hover:text-emerald-700 transition-colors mb-1 truncate">
                       {court.courtName}
                     </h3>
                     <p className="text-sm text-slate-500 mb-1 truncate">
@@ -468,7 +468,7 @@ export default function SearchPage({
                 <button
                   onClick={() => setPage(Math.max(1, page - 1))}
                   disabled={page <= 1}
-                  className="rounded-lg border border-slate-300 px-4 py-2 text-sm font-medium text-slate-700 hover:bg-slate-50 disabled:opacity-40 disabled:cursor-not-allowed"
+                  className="rounded-lg border border-slate-300 px-4 py-2 text-sm font-medium text-accent-primary hover:bg-slate-50 disabled:opacity-40 disabled:cursor-not-allowed"
                 >
                   ← Prev
                 </button>
@@ -490,7 +490,7 @@ export default function SearchPage({
                       className={`rounded-lg px-4 py-2 text-sm font-medium transition ${
                         page === pageNum
                           ? "bg-emerald-600 text-white shadow"
-                          : "border border-slate-300 text-slate-700 hover:bg-slate-50"
+                          : "border border-slate-300 text-accent-primary hover:bg-slate-50"
                       }`}
                     >
                       {pageNum}
@@ -500,7 +500,7 @@ export default function SearchPage({
                 <button
                   onClick={() => setPage(Math.min(totalPages, page + 1))}
                   disabled={page >= totalPages}
-                  className="rounded-lg border border-slate-300 px-4 py-2 text-sm font-medium text-slate-700 hover:bg-slate-50 disabled:opacity-40 disabled:cursor-not-allowed"
+                  className="rounded-lg border border-slate-300 px-4 py-2 text-sm font-medium text-accent-primary hover:bg-slate-50 disabled:opacity-40 disabled:cursor-not-allowed"
                 >
                   Next →
                 </button>
