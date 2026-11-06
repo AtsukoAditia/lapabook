@@ -80,11 +80,11 @@ export default function AdminPayoutsPage() {
                     <td className="px-4 py-3">
                       {p.status === "requested" ? (
                         <div className="flex gap-2">
-                          <button onClick={() => decide(p.id, "approve")} className="text-xs font-bold px-3 py-1 rounded-lg bg-emerald-600 text-white">Approve</button>
-                          <button onClick={() => decide(p.id, "reject")} className="text-xs font-bold px-3 py-1 rounded-lg bg-red-100 text-red-700">Reject</button>
+                          <button onClick={() => decide(p.id, "approve")} className="min-h-[44px] text-xs font-bold px-3 py-1 rounded-lg bg-emerald-600 text-white">Approve</button>
+                          <button onClick={() => decide(p.id, "reject")} className="min-h-[44px] text-xs font-bold px-3 py-1 rounded-lg bg-red-100 text-red-700">Reject</button>
                         </div>
                       ) : p.status === "approved" ? (
-                        <button onClick={() => decide(p.id, "paid")} className="text-xs font-bold px-3 py-1 rounded-lg bg-blue-600 text-white">Tandai Paid</button>
+                        <button onClick={() => decide(p.id, "paid")} className="min-h-[44px] text-xs font-bold px-3 py-1 rounded-lg bg-blue-600 text-white">Tandai Paid</button>
                       ) : (
                         <span className="text-xs text-gray-400">—</span>
                       )}

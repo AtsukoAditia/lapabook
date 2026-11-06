@@ -1,7 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useState } from "react";
-import { CheckCircle2, XCircle, MapPin, Phone, User } from "lucide-react";
+import { CheckCircle2, XCircle, MapPin, Phone, User, ChevronDown, ChevronUp } from "lucide-react";
 import AdminLayout from "@/components/admin/AdminLayout";
 import Pagination from "@/components/admin/Pagination";
 
@@ -156,7 +156,7 @@ export default function AdminVenuesPage() {
                           }
                           className="px-4 py-2 border border-gray-300 text-gray-600 text-sm font-medium rounded-lg hover:bg-gray-50 transition-colors"
                         >
-                          {expandedId === venue.id ? "▲ Sembunyikan" : "▼ Detail"}
+                          {expandedId === venue.id ? (<><ChevronUp aria-hidden={true} className="h-4 w-4" /> Sembunyikan</>) : (<><ChevronDown aria-hidden={true} className="h-4 w-4" /> Detail</>)}
                         </button>
                       </div>
                     </div>

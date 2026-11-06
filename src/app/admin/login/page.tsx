@@ -2,7 +2,7 @@
 
 import { useState, useRef, useEffect } from "react";
 import Link from "next/link";
-import { Zap, Lock } from "lucide-react";
+import { Zap, Lock, ArrowLeft } from "lucide-react";
 
 export default function AdminLoginPage() {
   const formRef = useRef<HTMLFormElement>(null);
@@ -149,8 +149,8 @@ export default function AdminLoginPage() {
           </button>
 
           <div className="mt-6 text-center">
-            <Link href="/" className="text-sm text-gray-400 hover:text-emerald-400 transition-colors">
-              ← Kembali ke Beranda
+            <Link href="/" className="inline-flex items-center justify-center gap-1.5 min-h-[44px] text-sm text-gray-400 hover:text-emerald-400 transition-colors">
+              <ArrowLeft aria-hidden={true} className="h-4 w-4" /> Kembali ke Beranda
             </Link>
           </div>
         </form>

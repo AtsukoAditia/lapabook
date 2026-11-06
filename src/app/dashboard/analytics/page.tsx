@@ -2,7 +2,7 @@
 
 import { useEffect, useState } from "react";
 import BarChart from "@/components/charts/BarChart";
-import { Wallet, ClipboardList, BarChart3, TrendingUp } from "lucide-react";
+import { Wallet, ClipboardList, BarChart3, TrendingUp, TrendingDown } from "lucide-react";
 
 interface RevenueByCourt {
   label: string;
@@ -136,7 +136,7 @@ export default function OwnerAnalyticsPage() {
             {formatPrice(data?.revenueThisMonth ?? 0)}
           </p>
           <p className="text-xs text-gray-400 mt-1">
-            {revenueChange >= 0 ? "↑" : "↓"} {Math.abs(revenueChange)}% vs
+            {revenueChange >= 0 ? (<TrendingUp aria-hidden={true} className="h-3.5 w-3.5 inline" />) : (<TrendingDown aria-hidden={true} className="h-3.5 w-3.5 inline" />)} {Math.abs(revenueChange)}% vs
             bulan lalu
           </p>
         </div>

@@ -88,7 +88,7 @@ export default function AdminSportsPage() {
                   <td className="px-4 py-2 text-right">
                     <div className="flex justify-end gap-1">
                       {editing?.id === s.id ? (
-                        <><button onClick={saveEdit} className="rounded-lg bg-emerald-600 px-3 py-1 text-xs font-bold text-white">Simpan</button><button onClick={() => setEditing(null)} className="rounded-lg border px-3 py-1 text-xs">Batal</button></>
+                        <><button onClick={saveEdit} className="min-h-[44px] rounded-lg bg-emerald-600 px-3 py-1 text-xs font-bold text-white">Simpan</button><button onClick={() => setEditing(null)} className="rounded-lg border px-3 py-1 text-xs">Batal</button></>
                       ) : (
                         <><button onClick={() => setEditing(s)} className="rounded-lg border px-3 py-1 text-xs hover:bg-slate-50">Edit</button><button onClick={() => toggleActive(s)} className="rounded-lg border px-3 py-1 text-xs hover:bg-slate-50">{s.isActive ? "Nonaktifkan" : "Aktifkan"}</button><button onClick={() => handleDelete(s)} className="rounded-lg bg-red-50 border border-red-200 px-3 py-1 text-xs font-semibold text-red-600 hover:bg-red-100">Hapus</button></>
                       )}

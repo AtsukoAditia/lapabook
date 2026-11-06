@@ -4,7 +4,7 @@ import { useEffect, useState, useCallback } from "react";
 import {
   ClipboardList, Download, RefreshCw, Search, Trash2, Tag,
   User, Phone, Calendar, Coins, Paperclip,
-  CheckCircle2, XCircle, Check, Ban, Loader2,
+  CheckCircle2, XCircle, Check, Ban, Loader2, ArrowRight,
 } from "lucide-react";
 import AdminLayout from "@/components/admin/AdminLayout";
 import Pagination from "@/components/admin/Pagination";
@@ -424,7 +424,7 @@ export default function AdminBookingsPage() {
                             rel="noopener noreferrer"
                             className="ml-auto text-xs font-bold text-blue-600 hover:underline"
                           >
-                            Lihat Bukti →
+                            Lihat Bukti <ArrowRight aria-hidden={true} className="h-3.5 w-3.5" />
                           </a>
                         </div>
                       )}

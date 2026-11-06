@@ -107,7 +107,7 @@ export default function WalletListPage() {
           </div>
           <button
             onClick={() => setShowCreate(true)}
-            className="flex items-center gap-1.5 bg-accent-600 hover:bg-accent-700 text-white text-sm font-semibold px-4 py-2 rounded-xl transition"
+            className="flex items-center gap-1.5 bg-brand-600 hover:bg-brand-700 text-white text-sm font-semibold px-4 py-2 rounded-xl transition"
           >
             <Plus className="w-4 h-4" />
             Buat Wallet
@@ -203,7 +203,7 @@ export default function WalletListPage() {
               <button
                 type="submit"
                 disabled={creating || !name.trim()}
-                className="w-full mt-4 bg-accent-600 hover:bg-accent-700 disabled:bg-gray-300 disabled:cursor-not-allowed text-white font-semibold py-2.5 rounded-xl transition"
+                className="w-full mt-4 bg-brand-600 hover:bg-brand-700 disabled:bg-gray-300 disabled:cursor-not-allowed text-white font-semibold py-2.5 rounded-xl transition"
               >
                 {creating ? "Membuat..." : "Buat Wallet"}
               </button>

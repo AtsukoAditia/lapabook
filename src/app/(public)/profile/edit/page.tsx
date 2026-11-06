@@ -3,6 +3,7 @@
 import { useEffect, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
+import { ArrowLeft } from "lucide-react";
 
 export default function EditProfilePage() {
   const [name, setName] = useState("");
@@ -66,7 +67,7 @@ export default function EditProfilePage() {
     <div className="min-h-screen bg-gray-50 pb-20">
       <div className="bg-white border-b px-6 py-4 sticky top-0 z-10">
         <div className="max-w-lg mx-auto">
-          <Link href="/profile" className="text-emerald-600 text-sm hover:underline">← Profil</Link>
+          <Link href="/profile" className="inline-flex items-center gap-1.5 min-h-[44px] text-emerald-600 text-sm hover:underline"><ArrowLeft aria-hidden={true} className="h-4 w-4" /> Profil</Link>
           <h1 className="text-lg font-bold mt-1">Edit Profil</h1>
         </div>
       </div>

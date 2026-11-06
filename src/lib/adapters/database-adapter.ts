@@ -170,6 +170,29 @@ export interface DatabaseAdapter {
   getBookingByCode(code: string): Promise<Booking | null>;
   getBookingsByCourtAndDate(courtId: string, date: string): Promise<Booking[]>;
   getBookingsByVenueIds(venueIds: string[]): Promise<Booking[]>;
+  getOwnerStats(ownerId: string): Promise<{
+    totalBookings: number; pendingBookings: number; confirmedBookings: number;
+    totalRevenue: number; totalCourts: number; activeCourts: number;
+  }>;
+  getOwnerAnalytics(ownerId: string): Promise<{
+    revenueThisMonth: number; revenueLastMonth: number; totalBookings: number;
+    occupancyRate: number;
+    revenueByCourt: { label: string; value: number; venueName: string }[];
+    revenueByMonth: { label: string; value: number }[];
+    recentBookings: Record<string, unknown>[];
+    topCustomers: { name: string; phone: string; totalSpent: number; bookingCount: number }[];
+  }>;
+  getBookingsPaged(
+    filter: { status?: string; venueId?: string; courtId?: string; search?: string },
+    limit: number,
+    offset: number,
+  ): Promise<{ data: Booking[]; total: number }>;
+  getCommissionSummary(): Promise<{
+    totalRevenue: number; totalCommission: number; ownerPayout: number; venueCount: number;
+    venues: Record<string, unknown>[];
+  }>;
+  getRevenueAnalytics(): Promise<Record<string, unknown>>;
+  getBookingByProofUrl(filename: string): Promise<Booking | null>;
   expireBookings(): Promise<number>;
   createBooking(input: CreateBookingInput): Promise<Booking>;
   updateBookingStatus(id: string, status: Booking["bookingStatus"], paymentStatus?: Booking["paymentStatus"]): Promise<Booking>;

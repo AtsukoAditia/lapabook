@@ -2,7 +2,7 @@
 
 import { useEffect, useState } from "react";
 import Link from "next/link";
-import { Heart, MapPin, Flame } from "lucide-react";
+import { Heart, MapPin, Flame, ArrowLeft, ArrowRight } from "lucide-react";
 
 interface FavoriteVenue {
   id: string;
@@ -46,9 +46,9 @@ export default function FavoritesPage() {
         <div className="mx-auto max-w-lg px-4 py-8">
           <Link
             href="/profile"
-            className="inline-flex items-center gap-1.5 text-sm text-red-100 hover:text-white font-medium mb-4"
+            className="inline-flex items-center gap-1.5 min-h-[44px] text-sm text-red-100 hover:text-white font-medium mb-4"
           >
-            ← Profil
+            <ArrowLeft aria-hidden={true} className="h-4 w-4" /> Profil
           </Link>
           <h1 className="flex items-center gap-2 text-2xl font-black">
             <Heart className="h-6 w-6 fill-white" aria-hidden={true} /> Venue Favorit
@@ -77,7 +77,7 @@ export default function FavoritesPage() {
               href="/cari"
               className="inline-block mt-4 rounded-xl bg-emerald-600 px-6 py-3 text-sm font-bold text-white hover:bg-emerald-700"
             >
-              Cari Venue →
+              <span className="inline-flex items-center gap-1.5">Cari Venue <ArrowRight aria-hidden={true} className="h-4 w-4" /></span>
             </Link>
           </div>
         ) : (
@@ -125,7 +125,7 @@ export default function FavoritesPage() {
                     <div className="flex items-center gap-2 ml-3">
                       <Link
                         href={`/cari?venue=${venue.id}`}
-                        className="rounded-lg bg-emerald-50 px-3 py-1.5 text-xs font-bold text-emerald-700 hover:bg-emerald-100"
+                        className="min-h-[44px] rounded-lg bg-emerald-50 px-3 py-1.5 text-xs font-bold text-emerald-700 hover:bg-emerald-100"
                       >
                         Booking
                       </Link>

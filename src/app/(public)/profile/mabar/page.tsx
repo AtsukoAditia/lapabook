@@ -117,7 +117,7 @@ export default function MabarSayaPage() {
           <div className="mt-3 flex gap-2 border-t border-slate-100 pt-3">
             <Link
               href={`/mabar/${g.id}`}
-              className="inline-flex items-center gap-1.5 rounded-lg bg-blue-100 px-3 py-1.5 text-xs font-bold text-blue-800 hover:bg-blue-200"
+              className="min-h-[44px] inline-flex items-center gap-1.5 rounded-lg bg-blue-100 px-3 py-1.5 text-xs font-bold text-blue-800 hover:bg-blue-200"
             >
               <Pencil className="h-3 w-3" aria-hidden="true" /> Detail
             </Link>

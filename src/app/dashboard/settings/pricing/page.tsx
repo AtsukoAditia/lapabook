@@ -2,7 +2,7 @@
 
 import { useEffect, useState } from "react";
 import Link from "next/link";
-import { Wallet, BookOpen, Lightbulb, CalendarDays, LandPlot, X } from "lucide-react";
+import { Wallet, BookOpen, Lightbulb, CalendarDays, LandPlot, X, ArrowLeft } from "lucide-react";
 
 interface Court {
   id: string;
@@ -159,7 +159,7 @@ export default function OwnerPricingPage() {
       <header className="bg-white border-b border-gray-100 sticky top-0 z-10">
         <div className="max-w-6xl mx-auto px-4 py-4 flex items-center justify-between">
           <div className="flex items-center gap-3">
-            <Link href="/dashboard" className="text-gray-500 hover:text-gray-700">← Dashboard</Link>
+            <Link href="/dashboard" className="inline-flex items-center gap-1.5 min-h-[44px] text-gray-500 hover:text-gray-700"><ArrowLeft aria-hidden={true} className="h-4 w-4" /> Dashboard</Link>
             <h1 className="flex items-center gap-2 text-lg font-black text-gray-900"><Wallet aria-hidden={true} className="h-5 w-5" /> Kelola Harga Lapangan</h1>
           </div>
         </div>

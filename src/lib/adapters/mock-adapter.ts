@@ -441,6 +441,51 @@ export class MockAdapter implements DatabaseAdapter {
     return getBookings().filter((b) => set.has(b.venueId));
   }
 
+  // Sprint 1: anti full-scan — mock fallback (data kecil, filter in-memory OK)
+  async getOwnerStats(ownerId: string) {
+    const venues = mockVenues.filter((v) => v.ownerId === ownerId);
+    const venueIds = new Set(venues.map((v) => v.id));
+    const courts = mockCourts.filter((c) => venueIds.has(c.venueId));
+    const courtIds = new Set(courts.map((c) => c.id));
+    const all = getBookings().filter((b) => courtIds.has(b.courtId) || venueIds.has(b.venueId));
+    return {
+      totalBookings: all.length,
+      pendingBookings: all.filter((b) => b.bookingStatus === "waiting_payment" || b.bookingStatus === "waiting_verification").length,
+      confirmedBookings: all.filter((b) => b.bookingStatus === "confirmed").length,
+      totalRevenue: all.filter((b) => b.paymentStatus === "paid").reduce((s, b) => s + b.totalPrice, 0),
+      totalCourts: courts.length, activeCourts: courts.filter((c) => c.isActive).length,
+    };
+  }
+  async getOwnerAnalytics(_ownerId: string) {
+    return { revenueThisMonth: 0, revenueLastMonth: 0, totalBookings: 0, occupancyRate: 0, revenueByCourt: [], revenueByMonth: [], recentBookings: [], topCustomers: [] };
+  }
+  async getBookingsPaged(filter: { status?: string; venueId?: string; courtId?: string; search?: string }, limit: number, offset: number) {
+    let all = getBookings();
+    if (filter.status) all = all.filter((b) => b.bookingStatus === filter.status);
+    if (filter.venueId) all = all.filter((b) => b.venueId === filter.venueId);
+    if (filter.courtId) all = all.filter((b) => b.courtId === filter.courtId);
+    if (filter.search) { const s = filter.search.toLowerCase(); all = all.filter((b) => b.bookingCode.toLowerCase().includes(s) || b.customerName.toLowerCase().includes(s) || b.customerPhone.includes(s)); }
+    return { data: all.slice(offset, offset + limit), total: all.length };
+  }
+  async getCommissionSummary() {
+    const venues = mockVenues;
+    const confirmed = getBookings().filter((b) => b.bookingStatus === "confirmed" || b.bookingStatus === "completed");
+    const byVenue = venues.map((v) => {
+      const vb = confirmed.filter((b) => b.venueId === v.id);
+      const totalRevenue = vb.reduce((s, b) => s + b.totalPrice, 0);
+      const rate = v.commissionRate ?? 10;
+      const totalCommission = Math.round(totalRevenue * (rate / 100));
+      return { venueId: v.id, venueName: v.name, commissionRate: rate, platformFeeType: v.platformFeeType ?? "percentage", platformFeeValue: v.platformFeeValue ?? 0, totalRevenue, totalCommission, ownerPayout: totalRevenue - totalCommission, bookingCount: vb.length };
+    });
+    const totalRevenue = byVenue.reduce((s, v) => s + v.totalRevenue, 0);
+    const totalCommission = byVenue.reduce((s, v) => s + v.totalCommission, 0);
+    return { totalRevenue, totalCommission, ownerPayout: totalRevenue - totalCommission, venueCount: venues.length, venues: byVenue as unknown as Record<string, unknown>[] };
+  }
+  async getRevenueAnalytics(): Promise<Record<string, unknown>> { return {}; }
+  async getBookingByProofUrl(filename: string): Promise<Booking | null> {
+    return getBookings().find((b) => b.paymentProofUrl?.endsWith(`/${filename}`)) ?? null;
+  }
+
   async createBooking(input: CreateBookingInput): Promise<Booking> {
     const now = new Date();
     const expiresAt = new Date(now.getTime() + 15 * 60 * 1000);
