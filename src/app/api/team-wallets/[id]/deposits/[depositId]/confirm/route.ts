@@ -19,19 +19,21 @@ export async function POST(request: Request, { params }: { params: Promise<{ id:
 
     const { id: walletId, depositId } = await params;
 
-    // Only wallet owner or super_admin may confirm
-    const wallet = await pool.query(
-      `SELECT owner_customer_id FROM team_wallets WHERE id = $1`, [walletId]);
+    await client.query("BEGIN");
+
+    // Lock wallet row dulu — cegah race balance antar konfirmasi bersamaan
+    const wallet = await client.query(
+      `SELECT owner_customer_id FROM team_wallets WHERE id = $1 FOR UPDATE`, [walletId]);
     if (wallet.rows.length === 0) {
+      await client.query("ROLLBACK");
       return NextResponse.json({ error: "Wallet tidak ditemukan" }, { status: 404 });
     }
     const isOwner = wallet.rows[0].owner_customer_id === session.userId;
     const role = session.role as string;
     if (!isOwner && role !== "super_admin") {
+      await client.query("ROLLBACK");
       return NextResponse.json({ error: "Hanya owner yang bisa konfirmasi deposit" }, { status: 403 });
     }
-
-    await client.query("BEGIN");
 
     // Atomic: only flip pending → confirmed; 409 if already confirmed
     const { rows } = await client.query(
