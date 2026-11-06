@@ -29,8 +29,8 @@ interface Venue {
 
 const SPORT_CONFIG: Record<string, { label: string; icon: LucideIcon; color: string }> = {
   futsal: { label: "Futsal", icon: Trophy, color: "bg-emerald-100 text-emerald-700" },
-  basket: { label: "Basket", icon: Trophy, color: "bg-orange-100 text-orange-700" },
-  volleyball: { label: "Voli", icon: Trophy, color: "bg-blue-100 text-blue-700" },
+  basket: { label: "Basket", icon: Trophy, color: "bg-amber-100 text-accent-primary" },
+  volleyball: { label: "Voli", icon: Trophy, color: "bg-slate-100 text-accent-primary" },
   badminton: { label: "Badminton", icon: Trophy, color: "bg-purple-100 text-purple-700" },
   tennis: { label: "Tenis", icon: Trophy, color: "bg-yellow-100 text-yellow-700" },
   soccer: { label: "Sepakbola", icon: Trophy, color: "bg-green-100 text-green-700" },
@@ -225,7 +225,7 @@ export default function OwnerCourtsPage() {
           <p className="text-sm text-gray-500 mt-1">Nonaktif</p>
         </div>
         <div className="bg-white rounded-2xl p-5 shadow-sm border border-gray-100">
-          <p className="text-3xl font-black text-blue-600">{Object.keys(sportCounts).length}</p>
+          <p className="text-3xl font-black text-accent-primary">{Object.keys(sportCounts).length}</p>
           <p className="text-sm text-gray-500 mt-1">Jenis Olahraga</p>
         </div>
       </div>
