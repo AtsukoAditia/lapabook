@@ -29,14 +29,14 @@ interface Booking {
 const STATUS_CONFIG: Record<string, { label: string; color: string; icon: LucideIcon }> = {
   pending: { label: "Pending", color: "bg-gray-100 text-gray-700", icon: Clock },
   waiting_payment: { label: "Menunggu Pembayaran", color: "bg-amber-100 text-amber-800", icon: CreditCard },
-  waiting_verification: { label: "Menunggu Verifikasi", color: "bg-blue-100 text-blue-800", icon: Search },
+  waiting_verification: { label: "Menunggu Verifikasi", color: "bg-slate-100 text-accent-primary", icon: Search },
   paid: { label: "Sudah Dibayar", color: "bg-emerald-100 text-emerald-800", icon: CheckCircle2 },
   confirmed: { label: "Dikonfirmasi", color: "bg-emerald-100 text-emerald-800", icon: CheckCircle2 },
   rejected: { label: "Ditolak", color: "bg-red-100 text-red-700", icon: X },
   cancelled: { label: "Dibatalkan", color: "bg-gray-100 text-gray-600", icon: Ban },
   expired: { label: "Kedaluwarsa", color: "bg-gray-100 text-gray-500", icon: AlarmClock },
   completed: { label: "Selesai", color: "bg-green-100 text-green-800", icon: CheckCircle2 },
-  no_show: { label: "Tidak Hadir", color: "bg-orange-100 text-orange-700", icon: UserX },
+  no_show: { label: "Tidak Hadir", color: "bg-amber-100 text-accent-primary", icon: UserX },
 };
 
 export default function OwnerBookingsPage() {
@@ -123,7 +123,7 @@ export default function OwnerBookingsPage() {
           <p className="text-sm text-gray-500 mt-1">Dikonfirmasi</p>
         </div>
         <div className="bg-white rounded-2xl p-5 shadow-sm border border-gray-100">
-          <p className="text-3xl font-black text-blue-600">
+          <p className="text-3xl font-black text-accent-primary">
             Rp {bookings.filter(b => b.paymentStatus === "paid").reduce((sum, b) => sum + b.totalPrice, 0).toLocaleString("id-ID")}
           </p>
           <p className="text-sm text-gray-500 mt-1">Total Pendapatan</p>
@@ -182,7 +182,7 @@ export default function OwnerBookingsPage() {
                     <div className="flex items-center gap-3 mb-2">
                       <h3 className="text-lg font-bold text-gray-900">{booking.bookingCode}</h3>
                       {booking.rescheduleCount != null && booking.rescheduleCount > 0 && (
-                        <span className="px-2.5 py-0.5 rounded-full text-xs font-bold bg-blue-100 text-blue-800">Reschedule 1x</span>
+                        <span className="px-2.5 py-0.5 rounded-full text-xs font-bold bg-slate-100 text-accent-primary">Reschedule 1x</span>
                       )}
                       <span className={`inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-xs font-bold ${statusInfo.color}`}>
                         <statusInfo.icon aria-hidden={true} className="h-3 w-3" /> {statusInfo.label}
