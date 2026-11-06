@@ -3,7 +3,7 @@
 import { useEffect, useState, useCallback } from "react";
 import {
   CreditCard, RefreshCw, CheckCircle2, Tag, User, Building2,
-  Calendar, Coins, Paperclip, XCircle, Loader2,
+  Calendar, Coins, Paperclip, XCircle, Loader2, ArrowRight,
 } from "lucide-react";
 import AdminLayout from "@/components/admin/AdminLayout";
 
@@ -201,7 +201,7 @@ export default function AdminPaymentsPage() {
                           rel="noopener noreferrer"
                           className="ml-auto text-xs font-bold text-blue-600 hover:underline"
                         >
-                          Lihat Bukti →
+                          Lihat Bukti <ArrowRight aria-hidden={true} className="h-3.5 w-3.5" />
                         </a>
                       </div>
                     )}
