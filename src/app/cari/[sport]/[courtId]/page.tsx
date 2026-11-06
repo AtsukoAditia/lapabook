@@ -3,6 +3,7 @@
 import { use, useEffect, useState } from "react";
 import Link from "next/link";
 import { getSportVisual } from "@/lib/sport-icons";
+import WaitlistButton from "@/components/mobile/WaitlistButton";
 import {
   SearchX,
   Home,
@@ -347,8 +348,17 @@ export default function CourtDetailPage({ params }: { params: Promise<{ sport: s
                   }`}
                 >
                   <div className="font-bold">{slot}</div>
-                  {booked && booking && (
-                    <div className="text-xs text-red-400 mt-0.5">Terbooking</div>
+                  {booked ? (
+                    <div className="mt-1.5" onClick={(e) => e.stopPropagation()}>
+                      <WaitlistButton
+                        courtId={court.id}
+                        date={selectedDate}
+                        startTime={`${slot}:00`}
+                        endTime={`${String(Number(slot.split(":")[0]) + 1).padStart(2, "0")}:${slot.split(":")[1]}:00`}
+                      />
+                    </div>
+                  ) : (
+                    booking === undefined && <div className="text-xs text-emerald-500 mt-0.5">Tersedia</div>
                   )}
                 </div>
               );
@@ -392,7 +402,7 @@ export default function CourtDetailPage({ params }: { params: Promise<{ sport: s
       </main>
 
       {/* Floating Booking Button - Mobile */}
-      <div className="fixed bottom-0 left-0 right-0 bg-white border-t border-slate-200 shadow-lg z-50 p-4 sm:hidden">
+      <div className="fixed bottom-0 left-0 right-0 z-50 border-t border-slate-200 bg-white shadow-lg p-4 pb-[calc(1rem+env(safe-area-inset-bottom)+64px)] sm:hidden">
         <Link
           href={`/booking/${sportSlug}/${venue.slug}/${court.slug}`}
           className="flex items-center justify-center gap-2 w-full rounded-xl bg-emerald-600 py-3.5 text-base font-bold text-white shadow-md hover:bg-emerald-700 transition"
