@@ -94,7 +94,7 @@ export default function OwnerBookingsPage() {
       {/* Breadcrumb */}
       <div className="flex items-center gap-2 text-sm text-gray-500">
         <Link href="/dashboard" className="hover:text-gray-700">Dashboard</Link>
-        <span className="text-gray-400">›</span>
+        <span className="text-gray-500">›</span>
         <span className="text-gray-900 font-medium">Booking</span>
       </div>
 
@@ -189,7 +189,7 @@ export default function OwnerBookingsPage() {
                       </span>
                     </div>
                     <p className="flex items-center gap-1.5 text-sm text-gray-600">
-                      <User aria-hidden={true} className="h-4 w-4" /> {booking.customerName} <span className="text-gray-400">•</span> <Phone aria-hidden={true} className="h-4 w-4" /> {booking.customerPhone}
+                      <User aria-hidden={true} className="h-4 w-4" /> {booking.customerName} <span className="text-gray-500">•</span> <Phone aria-hidden={true} className="h-4 w-4" /> {booking.customerPhone}
                     </p>
                   </div>
                   <div className="text-right">
