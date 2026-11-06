@@ -3,7 +3,7 @@
 import { useEffect, useState } from "react";
 import Link from "next/link";
 import { useParams, useRouter } from "next/navigation";
-import { Lock, Check } from "lucide-react";
+import { Lock, Check, ArrowLeft } from "lucide-react";
 
 interface BookingDetail {
   id: string;
@@ -170,7 +170,7 @@ export default function BookingDetailPage() {
             Verifikasi
           </button>
           <div className="mt-4">
-            <Link href="/profile/bookings" className="text-emerald-600 text-sm hover:underline">← Kembali</Link>
+            <Link href="/profile/bookings" className="inline-flex items-center gap-1.5 min-h-[44px] text-emerald-600 text-sm hover:underline"><ArrowLeft aria-hidden={true} className="h-4 w-4" /> Kembali</Link>
           </div>
         </div>
       </div>
@@ -194,7 +194,7 @@ export default function BookingDetailPage() {
     <div className="min-h-screen bg-gray-50 pb-20">
       <div className="bg-white border-b px-6 py-4 sticky top-0 z-10">
         <div className="max-w-2xl mx-auto">
-          <Link href="/profile/bookings" className="text-emerald-600 text-sm hover:underline">← Booking Saya</Link>
+          <Link href="/profile/bookings" className="inline-flex items-center gap-1.5 min-h-[44px] text-emerald-600 text-sm hover:underline"><ArrowLeft aria-hidden={true} className="h-4 w-4" /> Booking Saya</Link>
           <h1 className="text-lg font-bold mt-1">Detail Booking</h1>
         </div>
       </div>
