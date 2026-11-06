@@ -66,11 +66,11 @@ export default async function VenuePage({ params, searchParams }: Props) {
   return (
     <div className="min-h-screen bg-slate-50">
       {/* Header */}
-      <section className="bg-gradient-to-br from-blue-900 via-blue-800 to-blue-950 text-white">
+      <section className="bg-gradient-to-br from-accent-primary via-accent-primary to-accent-primary text-white">
         <div className="mx-auto max-w-6xl px-4 py-8 sm:px-6 sm:py-10">
           <Link
             href="/cari"
-            className="mb-4 inline-flex items-center gap-1.5 text-sm text-blue-200 hover:text-white"
+            className="mb-4 inline-flex items-center gap-1.5 text-sm text-slate-300 hover:text-white"
           >
             <ArrowLeft className="h-4 w-4" aria-hidden="true" /> Kembali cari venue
           </Link>
@@ -79,7 +79,7 @@ export default async function VenuePage({ params, searchParams }: Props) {
               <h1 className="text-2xl font-black sm:text-3xl md:text-4xl">
                 {venue.name}
               </h1>
-              <p className="mt-2 flex items-center gap-1.5 text-sm text-blue-100">
+              <p className="mt-2 flex items-center gap-1.5 text-sm text-slate-300">
                 <MapPin className="h-4 w-4 shrink-0" aria-hidden="true" />
                 <span className="line-clamp-1">{venue.address}</span>
               </p>
@@ -97,18 +97,18 @@ export default async function VenuePage({ params, searchParams }: Props) {
                     {venue.phone}
                   </a>
                 )}
-                <span className="inline-flex items-center gap-1.5 rounded-full bg-orange-500 px-3 py-1.5 font-bold">
+                <span className="inline-flex items-center gap-1.5 rounded-full bg-accent-emerald px-3 py-1.5 font-bold">
                   <Star className="h-3.5 w-3.5 fill-white" aria-hidden="true" /> 4.8
                 </span>
               </div>
             </div>
             {minPrice > 0 && (
               <div className="rounded-2xl bg-white/10 px-5 py-4 text-right backdrop-blur">
-                <div className="text-xs text-blue-200">Mulai dari</div>
+                <div className="text-xs text-slate-300">Mulai dari</div>
                 <div className="text-2xl font-black text-orange-400">
                   {formatPrice(minPrice)}
                 </div>
-                <div className="text-xs text-blue-200">/jam</div>
+                <div className="text-xs text-slate-300">/jam</div>
               </div>
             )}
           </div>
@@ -117,7 +117,7 @@ export default async function VenuePage({ params, searchParams }: Props) {
               href={venue.mapsUrl}
               target="_blank"
               rel="noopener noreferrer"
-              className="mt-4 inline-flex items-center gap-1.5 text-xs font-semibold text-blue-200 underline-offset-2 hover:text-white hover:underline"
+              className="mt-4 inline-flex items-center gap-1.5 text-xs font-semibold text-slate-300 underline-offset-2 hover:text-white hover:underline"
             >
               <MapPin className="h-3.5 w-3.5" aria-hidden="true" /> Buka di Google Maps
             </a>
