@@ -93,7 +93,7 @@ export default function AdminDashboard() {
   return (
     <AdminLayout>
       {/* Welcome Banner */}
-      <div className="mb-6 overflow-hidden rounded-2xl bg-gradient-to-r from-primary-600 via-primary-700 to-blue-500 p-6 shadow-xl sm:p-8">
+      <div className="mb-6 overflow-hidden rounded-2xl bg-gradient-to-r from-accent-primary via-accent-primary to-accent-primary p-6 shadow-xl sm:p-8">
         <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
           <div>
             <h1 className="flex items-center gap-2 text-2xl font-black text-white sm:text-3xl">
@@ -133,7 +133,7 @@ export default function AdminDashboard() {
               icon={ClipboardList}
               label="Booking Hari Ini"
               value={stats.todayBookings.toString()}
-              gradient="from-cyan-500 to-blue-500"
+              gradient="from-accent-cyan to-accent-cyan"
               light="bg-cyan-50 text-cyan-700"
               link="/admin/bookings"
             />
@@ -141,8 +141,8 @@ export default function AdminDashboard() {
               icon={Clock}
               label="Pending Pembayaran"
               value={stats.todayPendingPayments.toString()}
-              gradient="from-orange-500 to-red-500"
-              light="bg-orange-50 text-orange-700"
+              gradient="from-accent-amber to-accent-rose"
+              light="bg-amber-50 text-orange-700"
               link="/admin/bookings"
               highlight={stats.todayPendingPayments > 0}
             />
@@ -172,15 +172,15 @@ export default function AdminDashboard() {
               icon={ClipboardList}
               label="Total Booking"
               value={stats.totalBookings.toString()}
-              gradient="from-blue-500 to-blue-600"
-              light="bg-blue-50 text-blue-700"
+              gradient="from-accent-primary to-accent-primary"
+              light="bg-slate-100 text-accent-primary"
               link="/admin/bookings"
             />
             <StatCard
               icon={Clock}
               label="Menunggu Konfirmasi"
               value={stats.pendingBookings.toString()}
-              gradient="from-amber-500 to-orange-500"
+              gradient="from-accent-amber to-accent-amber"
               light="bg-amber-50 text-amber-700"
               link="/admin/bookings"
               highlight={stats.pendingBookings > 0}
@@ -223,9 +223,9 @@ export default function AdminDashboard() {
               <Zap aria-hidden={true} className="h-5 w-5 text-slate-600" /> Aksi Cepat
             </h2>
             <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-4">
-              <QuickAction href="/admin/bookings" icon={ClipboardList} label="Kelola Booking" color="from-blue-500 to-indigo-500" />
+              <QuickAction href="/admin/bookings" icon={ClipboardList} label="Kelola Booking" color="from-accent-primary to-accent-primary" />
               <QuickAction href="/admin/courts" icon={Building2} label="Kelola Lapangan" color="from-emerald-500 to-teal-500" />
-              <QuickAction href="/admin/pricing" icon={Coins} label="Atur Harga" color="from-amber-500 to-orange-500" />
+              <QuickAction href="/admin/pricing" icon={Coins} label="Atur Harga" color="from-accent-amber to-accent-amber" />
               <QuickAction href="/admin/commission" icon={Wallet} label="Komisi" color="from-purple-500 to-indigo-500" />
             </div>
           </div>
