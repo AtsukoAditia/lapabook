@@ -4,6 +4,7 @@ import { Suspense, useEffect, useState, useCallback } from "react";
 import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
 import { getSportVisual } from "@/lib/sport-icons";
+import SearchSlotRibbon from "@/components/mobile/SearchSlotRibbon";
 import {
   Search,
   MapPin,
@@ -118,7 +119,7 @@ function CariContent() {
         </div>
       </div>
 
-      <main className="mx-auto max-w-6xl px-4 py-6 sm:px-6">
+      <main className="mx-auto max-w-6xl px-4 py-6 pb-24 sm:px-6 md:pb-6">
         {/* Filter Bar */}
         <div className="mb-6 grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
           <div className="relative">
@@ -178,11 +179,14 @@ function CariContent() {
             {courts.map((court) => {
               const { Icon: SportIcon } = getSportVisual(court.sportSlug);
               return (
-                <Link
+                <div
                   key={court.courtId}
-                  href={`/cari/${court.sportSlug}/${court.courtId}`}
                   className="group rounded-2xl border border-slate-200 bg-white p-4 shadow-sm transition hover:border-blue-400 hover:shadow-md"
                 >
+                  <Link
+                    href={`/cari/${court.sportSlug}/${court.courtId}`}
+                    className="block"
+                  >
                   <div className="mb-3 flex items-center justify-between">
                     <SportIcon className="h-10 w-10 text-blue-800 opacity-70" aria-hidden="true" />
                     {court.avgRating > 0 && (
@@ -200,7 +204,9 @@ function CariContent() {
                     {court.venueName} · {court.areaCity}
                   </p>
                   <p className="text-sm font-bold text-blue-700">{fmt(court.minPrice)}/jam</p>
-                </Link>
+                  </Link>
+                  <SearchSlotRibbon courtId={court.courtId} sportSlug={court.sportSlug} />
+                </div>
               );
             })}
           </div>

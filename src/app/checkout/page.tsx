@@ -5,6 +5,7 @@ import { Suspense, useState, useEffect } from "react";
 import { formatPrice } from "@/lib/mock-data";
 import type { Court } from "@/lib/types/domain";
 import MidtransSnap from "@/components/payment/MidtransSnap";
+import CheckoutDrawer from "@/components/mobile/CheckoutDrawer";
 import {
   Calendar,
   Clock,
@@ -65,6 +66,7 @@ function CheckoutContent() {
   const [downPaymentType, setDownPaymentType] = useState<"full" | "dp50">("full");
   const [snapToken, setSnapToken] = useState<string | null>(null);
   const [pendingBookingCode, setPendingBookingCode] = useState<string | null>(null);
+  const [drawerOpen, setDrawerOpen] = useState(false);
 
   const durationMinutes =
     startTime && endTime ? getDurationMinutes(startTime, endTime) : 60;
@@ -186,8 +188,8 @@ function CheckoutContent() {
     return res.json();
   }
 
-  async function handlePayManual(e: React.FormEvent) {
-    e.preventDefault();
+  async function handlePayManual(e?: React.FormEvent | React.MouseEvent) {
+    e?.preventDefault();
     setError(null);
     setIsConflict(false);
     const v = validate();
@@ -204,8 +206,8 @@ function CheckoutContent() {
     }
   }
 
-  async function handlePayOnline(e: React.FormEvent) {
-    e.preventDefault();
+  async function handlePayOnline(e?: React.FormEvent | React.MouseEvent) {
+    e?.preventDefault();
     setError(null);
     setIsConflict(false);
     const v = validate();
@@ -606,45 +608,52 @@ function CheckoutContent() {
         </form>
       </main>
 
-      {/* Mobile sticky CTA */}
-      <div className="fixed inset-x-0 bottom-0 z-40 border-t border-slate-200 bg-white/95 px-4 py-3 backdrop-blur lg:hidden">
-        <div className="mx-auto flex max-w-6xl items-center justify-between gap-3">
-          <div>
-            <div className="text-xs text-slate-500">Total</div>
-            <div className="text-lg font-extrabold text-orange-600">
-              {pricingLoading ? "..." : formatPrice(totalPrice)}
-            </div>
-          </div>
-          <div className="flex gap-2">
+      {/* Mobile sticky CTA — buka bottom-sheet konfirmasi */}
+      <div className="fixed inset-x-0 bottom-0 z-40 border-t border-slate-200 bg-white/95 px-4 py-3 backdrop-blur lg:hidden" style={{ paddingBottom: "max(0.75rem, env(safe-area-inset-bottom))" }}>
+        <button
+          type="button"
+          onClick={() => setDrawerOpen(true)}
+          aria-haspopup="dialog"
+          className="mx-auto flex w-full max-w-6xl cursor-pointer items-center justify-between gap-3 rounded-2xl bg-orange-600 px-5 py-3.5 text-left text-white shadow-lg transition hover:bg-orange-500"
+        >
+          <span>
+            <span className="block text-xs text-orange-100">Total bayar</span>
+            <span className="text-lg font-extrabold">{pricingLoading ? "..." : formatPrice(totalPrice)}</span>
+          </span>
+          <span className="rounded-xl bg-white/20 px-4 py-2 text-sm font-bold">Isi Data & Bayar</span>
+        </button>
+      </div>
+
+      {/* Bottom-sheet checkout (mobile) */}
+      <CheckoutDrawer open={drawerOpen} onClose={() => setDrawerOpen(false)} title="Konfirmasi Checkout">
+        <div className="space-y-4">
+          <div className="rounded-2xl border border-slate-200 bg-slate-50 p-4">{summaryBody}</div>
+          <div className="grid grid-cols-2 gap-2">
             <button
               type="button"
-              onClick={handlePayManual}
+              onClick={(ev) => { setDrawerOpen(false); handlePayManual(ev); }}
               disabled={submitting || submittingOnline}
-              className="inline-flex min-h-[44px] cursor-pointer items-center gap-2 rounded-xl bg-orange-600 px-4 py-2.5 text-sm font-bold text-white shadow transition hover:bg-orange-500 disabled:cursor-not-allowed disabled:opacity-60"
+              className="inline-flex min-h-[44px] cursor-pointer items-center justify-center gap-2 rounded-xl bg-orange-600 px-4 py-2.5 text-sm font-bold text-white shadow transition hover:bg-orange-500 disabled:cursor-not-allowed disabled:opacity-60"
             >
-              {submitting ? (
-                <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" />
-              ) : (
-                <Banknote className="h-4 w-4" aria-hidden="true" />
-              )}
+              {submitting ? <Loader2 className="h-4 w-4 animate-spin" aria-hidden={true} /> : <Banknote className="h-4 w-4" aria-hidden={true} />}
               Manual
             </button>
             <button
               type="button"
-              onClick={handlePayOnline}
+              onClick={(ev) => { setDrawerOpen(false); handlePayOnline(ev); }}
               disabled={submittingOnline || submitting}
-              className="inline-flex min-h-[44px] cursor-pointer items-center gap-2 rounded-xl border-2 border-blue-700 bg-white px-4 py-2.5 text-sm font-bold text-blue-800 transition hover:bg-blue-50 disabled:cursor-not-allowed disabled:opacity-60"
+              className="inline-flex min-h-[44px] cursor-pointer items-center justify-center gap-2 rounded-xl border-2 border-blue-700 bg-white px-4 py-2.5 text-sm font-bold text-blue-800 transition hover:bg-blue-50 disabled:cursor-not-allowed disabled:opacity-60"
             >
-              {submittingOnline ? (
-                <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" />
-              ) : (
-                <CreditCard className="h-4 w-4" aria-hidden="true" />
-              )}
+              {submittingOnline ? <Loader2 className="h-4 w-4 animate-spin" aria-hidden={true} /> : <CreditCard className="h-4 w-4" aria-hidden={true} />}
               Online
             </button>
           </div>
+          {error && <p role="alert" className="text-center text-xs text-red-600">{error}</p>}
+          <p className="text-center text-xs text-slate-400">Pastikan data diri sudah terisi sebelum bayar.</p>
         </div>
-      </div>
+      </CheckoutDrawer>
+
+
 
       {snapToken && (
         <MidtransSnap

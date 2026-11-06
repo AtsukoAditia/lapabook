@@ -3,6 +3,7 @@ import { Atkinson_Hyperlegible, JetBrains_Mono } from "next/font/google";
 import "./globals.css";
 import Navbar from "@/components/ui/Navbar";
 import Footer from "@/components/ui/Footer";
+import MobileBottomNav from "@/components/mobile/MobileBottomNav";
 import ServiceWorkerRegistration from "@/components/pwa/ServiceWorkerRegistration";
 import InstallPrompt from "@/components/pwa/InstallPrompt";
 
@@ -52,6 +53,8 @@ export default function RootLayout({
         <Navbar />
         {children}
         <Footer />
+        <div className="h-[calc(64px+env(safe-area-inset-bottom))] md:hidden" aria-hidden={true} />
+        <MobileBottomNav />
       </body>
     </html>
   );
