@@ -19,7 +19,7 @@ const STATUS_CONFIG: Record<string, { label: string; color: string }> = {
   pending_review: { label: "Menunggu Review", color: "bg-amber-100 text-amber-800" },
   active: { label: "Aktif", color: "bg-emerald-100 text-emerald-800" },
   rejected: { label: "Ditolak", color: "bg-red-100 text-red-700" },
-  suspended: { label: "Suspended", color: "bg-orange-100 text-orange-700" },
+  suspended: { label: "Suspended", color: "bg-amber-100 text-accent-primary" },
 };
 
 export default function OwnerVenuesPage() {
@@ -101,7 +101,7 @@ export default function OwnerVenuesPage() {
                   <div className="flex items-center gap-2 ml-4">
                     <Link
                       href={`/dashboard/venues/photos/${venue.id}`}
-                      className="inline-flex items-center gap-1.5 px-4 py-2 bg-blue-100 text-blue-700 text-sm font-medium rounded-lg hover:bg-blue-200 transition-colors"
+                      className="inline-flex items-center gap-1.5 px-4 py-2 bg-slate-100 text-accent-primary text-sm font-medium rounded-lg hover:bg-slate-200 transition-colors"
                     >
                       <Camera aria-hidden={true} className="h-4 w-4" /> Foto
                     </Link>
