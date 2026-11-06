@@ -29,6 +29,7 @@ import {
   Building2,
   Plus,
   Minus,
+  ArrowRight,
   type LucideIcon,
 } from "lucide-react";
 
@@ -489,7 +490,7 @@ export default function ProfilePage() {
                 <ClipboardList className="mx-auto mb-3 h-10 w-10 text-gray-300" aria-hidden={true} />
                 <p className="text-gray-500">Belum ada transaksi poin</p>
                 <Link href="/booking/futsal" className="inline-block mt-3 text-emerald-600 font-medium text-sm hover:underline">
-                  Mulai Booking →
+                  Mulai Booking <ArrowRight aria-hidden={true} className="h-4 w-4" />
                 </Link>
               </div>
             ) : (
