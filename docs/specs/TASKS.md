@@ -32,8 +32,8 @@
 - [ ] **Task 5.3:** Pisahkan hak akses `ops_admin` dan `superadmin` pada `admin_auth_token` untuk mengunci persetujuan akhir *payout* dan pengaturan komisi global.
 
 ### Sprint 6 — Redesain Mobile-First PWA & Peluncuran Fitur Unggulan (Prioritas P3)
-- [ ] **Task 6.1:** Bangun komponen `MobileBottomNav.tsx` (64px + *safe-area*), sematkan **Inline Time-Slot Ribbon** pada kartu pencarian venue, dan ubah alur `/checkout` menjadi *Bottom-Sheet Drawer*.
-- [ ] **Task 6.2:** Aktifkan fitur **Convert Private Booking to Public Mabar** pada `/invoice/[id]` dan fitur **Smart Waitlist 15-Minute Auto-Snatch** pada slot yang sedang di-*hold*.
+- [x] **Task 6.1:** Bangun komponen `MobileBottomNav.tsx` (64px + *safe-area*), sematkan **Inline Time-Slot Ribbon** pada kartu pencarian venue, dan ubah alur `/checkout` menjadi *Bottom-Sheet Drawer*.
+- [x] **Task 6.2:** Aktifkan fitur **Convert Private Booking to Public Mabar** pada `/invoice/[id]` dan fitur **Smart Waitlist 15-Minute Auto-Snatch** pada slot yang sedang di-*hold*.
 
 ## 2. Skrip Eksekusi Otomatis OpenClaw CLI
 Salin dan jalankan perintah berikut di terminal mesin pengembangan untuk mengeksekusi tugas-tugas di atas melalui agen **OpenClaw**:
