@@ -1,5 +1,5 @@
 import type { Metadata, Viewport } from "next";
-import { Atkinson_Hyperlegible } from "next/font/google";
+import { Atkinson_Hyperlegible, JetBrains_Mono } from "next/font/google";
 import "./globals.css";
 import Navbar from "@/components/ui/Navbar";
 import Footer from "@/components/ui/Footer";
@@ -8,6 +8,9 @@ import InstallPrompt from "@/components/pwa/InstallPrompt";
 
 // Atkinson Hyperlegible: dirancang untuk low-vision readability (distinct letterforms).
 const font = Atkinson_Hyperlegible({ subsets: ["latin"], weight: ["400", "700"] });
+
+// JetBrains Mono: timer countdown 15 mnt, label jam slot, tabel nominal.
+const mono = JetBrains_Mono({ subsets: ["latin"], weight: ["400", "700"], variable: "--font-mono" });
 
 export const metadata: Metadata = {
   title: "Lapabook — Booking Lapangan Olahraga",
@@ -29,7 +32,6 @@ export const viewport: Viewport = {
   width: "device-width",
   initialScale: 1,
   maximumScale: 1,
-  userScalable: false,
 };
 
 export default function RootLayout({
@@ -44,7 +46,7 @@ export default function RootLayout({
         <meta name="apple-mobile-web-app-capable" content="yes" />
         <meta name="apple-mobile-web-app-status-bar-style" content="default" />
       </head>
-      <body className={`${font.className} antialiased`}>
+      <body className={`${font.className} ${mono.variable} antialiased`}>
         <ServiceWorkerRegistration />
         <InstallPrompt />
         <Navbar />
