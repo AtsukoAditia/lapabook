@@ -3,7 +3,7 @@
 import { useState, useEffect } from "react";
 import { useRouter } from "next/navigation";
 import Link from "next/link";
-import { Zap, LandPlot } from "lucide-react";
+import { Zap, LandPlot, ArrowLeft } from "lucide-react";
 
 export default function OwnerLoginPage() {
   const router = useRouter();
@@ -120,8 +120,8 @@ export default function OwnerLoginPage() {
             <Link href="/dashboard/register" className="block text-sm text-emerald-300 hover:text-emerald-200 transition-colors">
               Belum punya akun? Daftar sebagai Owner
             </Link>
-            <Link href="/" className="block text-sm text-emerald-400/60 hover:text-emerald-300 transition-colors">
-              ← Kembali ke Beranda
+            <Link href="/" className="inline-flex items-center justify-center gap-1.5 min-h-[44px] text-sm text-emerald-400/60 hover:text-emerald-300 transition-colors">
+              <ArrowLeft aria-hidden={true} className="h-4 w-4" /> Kembali ke Beranda
             </Link>
           </div>
         </form>
