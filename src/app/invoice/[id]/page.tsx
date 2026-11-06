@@ -213,7 +213,7 @@ export default function InvoicePage() {
                   {data.pricing.discount !== 0 && (
                     <div className="flex justify-between px-4 py-3">
                       <span className="text-gray-600">{data.pricing.discount > 0 ? "Diskon" : "Surcharge"}</span>
-                      <span className={`font-medium ${data.pricing.discount > 0 ? "text-blue-600" : "text-amber-600"}`}>
+                      <span className={`font-medium ${data.pricing.discount > 0 ? "text-accent-primary" : "text-amber-600"}`}>
                         {data.pricing.discount > 0 ? "-" : "+"}{formatPrice(Math.abs(data.pricing.discount))}
                       </span>
                     </div>
@@ -257,7 +257,7 @@ export default function InvoicePage() {
 
           {/* Sprint 6: convert private booking → mabar publik */}
           <div className="no-print mt-4 bg-white rounded-xl border p-4">
-            <p className="mb-2 text-sm font-semibold text-slate-900">Butuh teman main?</p>
+            <p className="mb-2 text-sm font-semibold text-accent-primary">Butuh teman main?</p>
             <p className="mb-3 text-xs text-slate-500">Buka slot kosong ke publik, pemain lain bisa join patungan.</p>
             <ConvertMabarButton bookingCode={data.bookingCode} />
           </div>

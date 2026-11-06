@@ -167,9 +167,9 @@ export default function OwnerPricingPage() {
 
       <main className="max-w-6xl mx-auto px-4 py-6 space-y-6">
         {/* Education Section */}
-        <div className="bg-blue-50 border border-blue-200 rounded-2xl p-6">
-          <h2 className="flex items-center gap-2 text-lg font-bold text-blue-900 mb-2"><BookOpen aria-hidden={true} className="h-5 w-5" /> Tentang Sistem Harga</h2>
-          <div className="text-sm text-blue-800 space-y-2">
+        <div className="bg-slate-100 border border-slate-200 rounded-2xl p-6">
+          <h2 className="flex items-center gap-2 text-lg font-bold text-accent-primary mb-2"><BookOpen aria-hidden={true} className="h-5 w-5" /> Tentang Sistem Harga</h2>
+          <div className="text-sm text-accent-primary space-y-2">
             <p><strong>Weekday:</strong> Senin - Jumat (hari kerja normal)</p>
             <p><strong>Weekend:</strong> Sabtu - Minggu</p>
             <p><strong>Holiday (Tanggal Merah):</strong> Hari libur nasional dan cuti bersama (lihat daftar di bawah)</p>
@@ -235,7 +235,7 @@ export default function OwnerPricingPage() {
                         <div key={rule.id} className="flex items-center gap-3 p-3 bg-gray-50 rounded-lg">
                           <span className={`px-2 py-1 text-xs font-medium rounded ${
                             rule.dayType === "holiday" ? "bg-red-100 text-red-700" :
-                            rule.dayType === "weekend" ? "bg-blue-100 text-blue-700" :
+                            rule.dayType === "weekend" ? "bg-slate-100 text-accent-primary" :
                             "bg-gray-100 text-gray-700"
                           }`}>
                             {rule.dayType === "holiday" ? "Holiday" : rule.dayType === "weekend" ? "Weekend" : "Weekday"}

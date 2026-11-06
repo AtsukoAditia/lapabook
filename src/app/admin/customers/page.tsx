@@ -76,7 +76,7 @@ export default function AdminCustomersPage() {
 
   return (
     <AdminLayout>
-      <div className="mb-6 overflow-hidden rounded-2xl bg-gradient-to-r from-primary-600 via-primary-700 to-blue-600 p-6 shadow-xl sm:p-8">
+      <div className="mb-6 overflow-hidden rounded-2xl bg-gradient-to-r from-accent-primary via-accent-primary to-accent-primary p-6 shadow-xl sm:p-8">
         <h1 className="flex items-center gap-2 text-2xl font-black text-white sm:text-3xl">
           <Users aria-hidden={true} className="h-6 w-6" /> Pelanggan
         </h1>

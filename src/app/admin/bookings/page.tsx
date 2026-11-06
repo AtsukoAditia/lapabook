@@ -20,7 +20,7 @@ const STATUS_CONFIG: Record<
     label: "Tunggu Bayar",
     color: "bg-orange-100 text-orange-800",
   },
-  paid: { label: "Dibayar", color: "bg-blue-100 text-blue-800" },
+  paid: { label: "Dibayar", color: "bg-slate-100 text-accent-primary" },
   confirmed: { label: "Dikonfirmasi", color: "bg-emerald-100 text-emerald-800" },
   rejected: { label: "Ditolak", color: "bg-red-100 text-red-800" },
   cancelled: { label: "Dibatalkan", color: "bg-gray-100 text-gray-800" },
@@ -212,13 +212,13 @@ export default function AdminBookingsPage() {
   return (
     <AdminLayout>
       {/* Header */}
-      <div className="mb-6 overflow-hidden rounded-2xl bg-gradient-to-r from-blue-600 via-indigo-600 to-purple-600 p-6 shadow-xl sm:p-8">
+      <div className="mb-6 overflow-hidden rounded-2xl bg-gradient-to-r from-accent-primary via-accent-primary to-accent-primary p-6 shadow-xl sm:p-8">
         <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
           <div>
             <h1 className="flex items-center gap-2 text-2xl font-black text-white sm:text-3xl">
               <ClipboardList aria-hidden={true} className="h-6 w-6" /> Kelola Booking
             </h1>
-            <p className="mt-1 text-sm text-blue-100">
+            <p className="mt-1 text-sm text-slate-300">
               {bookings.length} total booking · {statusCounts.pending ?? 0} menunggu konfirmasi
             </p>
           </div>
@@ -261,7 +261,7 @@ export default function AdminBookingsPage() {
               placeholder="Cari kode booking..."
               value={searchCode}
               onChange={(e) => setSearchCode(e.target.value)}
-              className="w-full rounded-xl border border-slate-300 bg-slate-50 py-2.5 pl-9 pr-3 text-sm focus:border-blue-500 focus:ring-2 focus:ring-blue-200 outline-none"
+              className="w-full rounded-xl border border-slate-300 bg-slate-50 py-2.5 pl-9 pr-3 text-sm focus:border-accent-emerald focus:ring-2 focus:ring-accent-emerald/30 outline-none"
             />
             <Search aria-hidden={true} className="h-4 w-4" />
           </div>
@@ -271,7 +271,7 @@ export default function AdminBookingsPage() {
               type="date"
               value={dateFrom}
               onChange={(e) => setDateFrom(e.target.value)}
-              className="w-full rounded-xl border border-slate-300 bg-slate-50 py-2.5 px-3 text-sm focus:border-blue-500 focus:ring-2 focus:ring-blue-200 outline-none"
+              className="w-full rounded-xl border border-slate-300 bg-slate-50 py-2.5 px-3 text-sm focus:border-accent-emerald focus:ring-2 focus:ring-accent-emerald/30 outline-none"
             />
           </div>
           <div>
@@ -280,7 +280,7 @@ export default function AdminBookingsPage() {
               type="date"
               value={dateTo}
               onChange={(e) => setDateTo(e.target.value)}
-              className="w-full rounded-xl border border-slate-300 bg-slate-50 py-2.5 px-3 text-sm focus:border-blue-500 focus:ring-2 focus:ring-blue-200 outline-none"
+              className="w-full rounded-xl border border-slate-300 bg-slate-50 py-2.5 px-3 text-sm focus:border-accent-emerald focus:ring-2 focus:ring-accent-emerald/30 outline-none"
             />
           </div>
           {(searchCode || dateFrom || dateTo) && (
@@ -317,8 +317,8 @@ export default function AdminBookingsPage() {
               onClick={() => setFilterStatus(key)}
               color={
                 key === "pending" ? "bg-amber-500" :
-                key === "waiting_payment" ? "bg-orange-500" :
-                key === "paid" ? "bg-blue-500" :
+                key === "waiting_payment" ? "bg-accent-emerald" :
+                key === "paid" ? "bg-slate-1000" :
                 key === "confirmed" ? "bg-emerald-500" :
                 key === "rejected" ? "bg-red-500" :
                 key === "cancelled" ? "bg-slate-500" :
@@ -359,9 +359,9 @@ export default function AdminBookingsPage() {
                 <div className={`h-1 ${
                   booking.bookingStatus === "confirmed" || booking.bookingStatus === "paid" ? "bg-emerald-500" :
                   booking.bookingStatus === "pending" ? "bg-amber-500" :
-                  booking.bookingStatus === "waiting_payment" ? "bg-orange-500" :
+                  booking.bookingStatus === "waiting_payment" ? "bg-accent-emerald" :
                   booking.bookingStatus === "rejected" || booking.bookingStatus === "cancelled" ? "bg-red-400" :
-                  booking.bookingStatus === "completed" ? "bg-blue-500" :
+                  booking.bookingStatus === "completed" ? "bg-slate-1000" :
                   "bg-slate-300"
                 }`} />
 
@@ -380,7 +380,7 @@ export default function AdminBookingsPage() {
 
                       <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
                         <div className="flex items-center gap-2">
-                          <span className="flex h-7 w-7 items-center justify-center rounded-lg bg-blue-50"><User aria-hidden={true} className="h-4 w-4 text-blue-600" /></span>
+                          <span className="flex h-7 w-7 items-center justify-center rounded-lg bg-slate-100"><User aria-hidden={true} className="h-4 w-4 text-accent-primary" /></span>
                           <div>
                             <p className="text-xs text-slate-500">Pelanggan</p>
                             <p className="text-sm font-semibold text-slate-800">{booking.customerName}</p>
@@ -415,14 +415,14 @@ export default function AdminBookingsPage() {
 
                       {/* Payment proof */}
                       {booking.paymentProofUrl && (
-                        <div className="mt-3 flex items-center gap-2 rounded-xl border border-blue-200 bg-blue-50 px-3 py-2">
-                          <Paperclip aria-hidden={true} className="h-4 w-4 text-blue-600" />
-                          <span className="text-xs font-medium text-blue-700">Bukti transfer sudah diupload</span>
+                        <div className="mt-3 flex items-center gap-2 rounded-xl border border-slate-200 bg-slate-100 px-3 py-2">
+                          <Paperclip aria-hidden={true} className="h-4 w-4 text-accent-primary" />
+                          <span className="text-xs font-medium text-accent-primary">Bukti transfer sudah diupload</span>
                           <a
                             href={booking.paymentProofUrl}
                             target="_blank"
                             rel="noopener noreferrer"
-                            className="ml-auto text-xs font-bold text-blue-600 hover:underline"
+                            className="ml-auto text-xs font-bold text-accent-primary hover:underline"
                           >
                             Lihat Bukti <ArrowRight aria-hidden={true} className="h-3.5 w-3.5" />
                           </a>
@@ -482,7 +482,7 @@ export default function AdminBookingsPage() {
                           <button
                             disabled={updatingId === booking.id}
                             onClick={() => updateStatus(booking.id, "completed")}
-                            className="flex items-center gap-1.5 rounded-xl bg-gradient-to-r from-blue-500 to-indigo-500 px-4 py-2 text-xs font-bold text-white shadow-sm transition hover:from-blue-600 hover:to-indigo-600 disabled:opacity-50"
+                            className="flex items-center gap-1.5 rounded-xl bg-gradient-to-r from-accent-primary to-accent-primary px-4 py-2 text-xs font-bold text-white shadow-sm transition hover:from-accent-primary hover:to-accent-primary disabled:opacity-50"
                           >
                             <Check aria-hidden={true} className="h-3.5 w-3.5" /> Selesai
                           </button>

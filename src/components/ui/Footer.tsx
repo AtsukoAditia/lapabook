@@ -8,11 +8,11 @@ export default function Footer() {
         <div className="grid gap-8 sm:grid-cols-2 lg:grid-cols-4">
           <div>
             <div className="mb-3 flex items-center gap-2">
-              <div className="flex h-8 w-8 items-center justify-center rounded-lg bg-gradient-to-br from-blue-700 to-blue-900">
-                <Zap className="h-4 w-4 text-orange-400" aria-hidden="true" />
+              <div className="flex h-8 w-8 items-center justify-center rounded-lg bg-accent-primary">
+                <Zap className="h-4 w-4 text-accent-emerald" aria-hidden="true" />
               </div>
               <span className="text-lg font-black text-white">
-                Lapa<span className="text-blue-400">book</span>
+                Lapa<span className="text-accent-emerald">book</span>
               </span>
             </div>
             <p className="text-sm leading-relaxed text-slate-400">
@@ -53,7 +53,7 @@ export default function Footer() {
             </p>
             <Link
               href="/dashboard/register"
-              className="inline-flex rounded-xl bg-orange-600 px-5 py-2.5 text-sm font-bold text-white hover:bg-orange-500"
+              className="inline-flex rounded-xl bg-accent-primary px-5 py-2.5 text-sm font-bold text-white hover:bg-slate-800"
             >
               Daftarkan Venue
             </Link>

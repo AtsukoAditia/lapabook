@@ -296,7 +296,7 @@ export default function AdminPricingPage() {
                   <span className="font-mono text-sm font-semibold text-slate-700">
                     {rule.courtId}
                   </span>
-                  <span className="rounded-full bg-blue-100 px-2 py-0.5 text-xs font-medium text-blue-700">
+                  <span className="rounded-full bg-slate-100 px-2 py-0.5 text-xs font-medium text-accent-primary">
                     {DAY_TYPE_LABELS[rule.dayType] ?? rule.dayType}
                   </span>
                   {rule.priority > 0 && (

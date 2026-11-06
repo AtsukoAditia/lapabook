@@ -57,7 +57,7 @@ function formatPrice(n: number) {
 
 const STATUS_COLORS: Record<string, string> = {
   waiting_payment: "bg-amber-100 text-amber-800",
-  waiting_verification: "bg-blue-100 text-blue-800",
+  waiting_verification: "bg-slate-100 text-accent-primary",
   confirmed: "bg-emerald-100 text-emerald-800",
   completed: "bg-gray-100 text-gray-800",
   cancelled: "bg-red-100 text-red-800",
@@ -143,7 +143,7 @@ export default function OwnerAnalyticsPage() {
 
         <div className="bg-white rounded-2xl p-6 shadow-sm border border-gray-100">
           <div className="flex items-center gap-3 mb-3">
-            <div className="w-10 h-10 bg-gradient-to-br from-blue-500 to-blue-600 rounded-xl flex items-center justify-center text-white">
+            <div className="w-10 h-10 bg-gradient-to-br from-accent-primary to-accent-primary rounded-xl flex items-center justify-center text-white">
               <ClipboardList aria-hidden={true} className="h-5 w-5" />
             </div>
             <span className="text-sm font-medium text-gray-500">
@@ -173,7 +173,7 @@ export default function OwnerAnalyticsPage() {
 
         <div className="bg-white rounded-2xl p-6 shadow-sm border border-gray-100">
           <div className="flex items-center gap-3 mb-3">
-            <div className="w-10 h-10 bg-gradient-to-br from-amber-500 to-orange-500 rounded-xl flex items-center justify-center text-white">
+            <div className="w-10 h-10 bg-gradient-to-br from-accent-amber to-accent-amber rounded-xl flex items-center justify-center text-white">
               <TrendingUp aria-hidden={true} className="h-5 w-5" />
             </div>
             <span className="text-sm font-medium text-gray-500">

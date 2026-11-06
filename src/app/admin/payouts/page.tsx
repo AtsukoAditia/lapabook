@@ -84,7 +84,7 @@ export default function AdminPayoutsPage() {
                           <button onClick={() => decide(p.id, "reject")} className="min-h-[44px] text-xs font-bold px-3 py-1 rounded-lg bg-red-100 text-red-700">Reject</button>
                         </div>
                       ) : p.status === "approved" ? (
-                        <button onClick={() => decide(p.id, "paid")} className="min-h-[44px] text-xs font-bold px-3 py-1 rounded-lg bg-blue-600 text-white">Tandai Paid</button>
+                        <button onClick={() => decide(p.id, "paid")} className="min-h-[44px] text-xs font-bold px-3 py-1 rounded-lg bg-accent-primary text-white">Tandai Paid</button>
                       ) : (
                         <span className="text-xs text-gray-400">—</span>
                       )}

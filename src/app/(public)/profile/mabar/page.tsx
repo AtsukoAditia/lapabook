@@ -117,7 +117,7 @@ export default function MabarSayaPage() {
           <div className="mt-3 flex gap-2 border-t border-slate-100 pt-3">
             <Link
               href={`/mabar/${g.id}`}
-              className="min-h-[44px] inline-flex items-center gap-1.5 rounded-lg bg-blue-100 px-3 py-1.5 text-xs font-bold text-blue-800 hover:bg-blue-200"
+              className="min-h-[44px] inline-flex items-center gap-1.5 rounded-lg bg-slate-100 px-3 py-1.5 text-xs font-bold text-accent-primary hover:bg-slate-200"
             >
               <Pencil className="h-3 w-3" aria-hidden="true" /> Detail
             </Link>
@@ -136,7 +136,7 @@ export default function MabarSayaPage() {
   return (
     <div className="min-h-screen bg-slate-50">
       <div className="mx-auto max-w-2xl px-4 py-6 sm:px-6">
-        <Link href="/profile" className="mb-4 inline-flex items-center gap-1 text-sm text-slate-600 hover:text-blue-800">
+        <Link href="/profile" className="mb-4 inline-flex items-center gap-1 text-sm text-slate-600 hover:text-accent-primary">
           <ArrowLeft className="h-4 w-4" /> Profil
         </Link>
 
@@ -163,7 +163,7 @@ export default function MabarSayaPage() {
             <section className="mb-6">
               <h2 className="mb-3 flex items-center gap-2 font-bold text-slate-800">
                 Saya yang host
-                <span className="rounded-full bg-blue-100 px-2 py-0.5 text-xs font-bold text-blue-800">
+                <span className="rounded-full bg-slate-100 px-2 py-0.5 text-xs font-bold text-accent-primary">
                   {hosting.length}
                 </span>
               </h2>

@@ -108,14 +108,14 @@ function CariContent() {
 
   return (
     <div className="min-h-screen bg-slate-50">
-      <div className="bg-gradient-to-r from-blue-900 to-blue-950 px-4 pb-8 pt-10 text-white sm:px-6">
+      <div className="bg-accent-primary px-4 pb-8 pt-10 text-white sm:px-6">
         <div className="mx-auto max-w-6xl">
-          <nav className="mb-3 text-xs text-blue-200">
+          <nav className="mb-3 text-xs text-slate-400">
             <Link href="/" className="hover:text-white">Beranda</Link>
             <span> / Cari Lapangan</span>
           </nav>
           <h1 className="text-2xl font-black sm:text-3xl">Cari Lapangan Olahraga</h1>
-          <p className="text-blue-200">Semua venue & olahraga di satu tempat</p>
+          <p className="text-slate-400">Semua venue & olahraga di satu tempat</p>
         </div>
       </div>
 
@@ -129,14 +129,14 @@ function CariContent() {
               placeholder="Cari nama lapangan / venue..."
               value={search}
               onChange={(e) => { setSearch(e.target.value); setPage(1); }}
-              className="w-full rounded-xl border border-slate-200 bg-white py-2.5 pl-10 pr-3 text-sm outline-none focus:border-blue-500 focus:ring-1 focus:ring-blue-500"
+              className="w-full rounded-xl border border-slate-200 bg-white py-2.5 pl-10 pr-3 text-sm outline-none focus:border-accent-emerald focus:ring-1 focus:ring-accent-emerald"
               aria-label="Cari lapangan"
             />
           </div>
           <select
             value={sport}
             onChange={(e) => { setSport(e.target.value); setPage(1); }}
-            className="rounded-xl border border-slate-200 bg-white px-3 py-2.5 text-sm outline-none focus:border-blue-500 focus:ring-1 focus:ring-blue-500"
+            className="rounded-xl border border-slate-200 bg-white px-3 py-2.5 text-sm outline-none focus:border-accent-emerald focus:ring-1 focus:ring-accent-emerald"
             aria-label="Filter olahraga"
           >
             <option value="">Semua Olahraga</option>
@@ -147,7 +147,7 @@ function CariContent() {
           <select
             value={areaId}
             onChange={(e) => { setAreaId(e.target.value); setPage(1); }}
-            className="rounded-xl border border-slate-200 bg-white px-3 py-2.5 text-sm outline-none focus:border-blue-500 focus:ring-1 focus:ring-blue-500"
+            className="rounded-xl border border-slate-200 bg-white px-3 py-2.5 text-sm outline-none focus:border-accent-emerald focus:ring-1 focus:ring-accent-emerald"
             aria-label="Filter lokasi"
           >
             <option value="">Semua Lokasi</option>
@@ -157,7 +157,7 @@ function CariContent() {
           </select>
           <button
             onClick={() => { setSport(""); setSearch(""); setAreaId(""); setPage(1); }}
-            className="rounded-xl bg-slate-200 px-4 py-2.5 text-sm font-semibold text-slate-700 hover:bg-slate-300 transition"
+            className="rounded-xl bg-slate-200 px-4 py-2.5 text-sm font-semibold text-accent-primary hover:bg-slate-300 transition"
           >
             Reset Filter
           </button>
@@ -181,14 +181,14 @@ function CariContent() {
               return (
                 <div
                   key={court.courtId}
-                  className="group rounded-2xl border border-slate-200 bg-white p-4 shadow-sm transition hover:border-blue-400 hover:shadow-md"
+                  className="group rounded-2xl border border-slate-200 bg-white p-4 shadow-sm transition hover:border-accent-emerald hover:shadow-md"
                 >
                   <Link
                     href={`/cari/${court.sportSlug}/${court.courtId}`}
                     className="block"
                   >
                   <div className="mb-3 flex items-center justify-between">
-                    <SportIcon className="h-10 w-10 text-blue-800 opacity-70" aria-hidden="true" />
+                    <SportIcon className="h-10 w-10 text-accent-primary opacity-70" aria-hidden="true" />
                     {court.avgRating > 0 && (
                       <span className="inline-flex items-center gap-1 rounded-full bg-amber-50 px-2 py-0.5 text-xs font-semibold text-amber-700">
                         <Star className="h-3 w-3 fill-amber-400 text-amber-400" aria-hidden="true" />
@@ -196,14 +196,14 @@ function CariContent() {
                       </span>
                     )}
                   </div>
-                  <h3 className="mb-1 font-bold text-slate-900 group-hover:text-blue-800">
+                  <h3 className="mb-1 font-bold text-accent-primary group-hover:text-accent-primary">
                     {court.courtName}
                   </h3>
                   <p className="mb-1 flex items-center gap-1 text-xs text-slate-500">
                     <MapPin className="h-3 w-3 shrink-0" aria-hidden="true" />
                     {court.venueName} · {court.areaCity}
                   </p>
-                  <p className="text-sm font-bold text-blue-700">{fmt(court.minPrice)}/jam</p>
+                  <p className="text-sm font-bold text-accent-primary">{fmt(court.minPrice)}/jam</p>
                   </Link>
                   <SearchSlotRibbon courtId={court.courtId} sportSlug={court.sportSlug} />
                 </div>
@@ -218,7 +218,7 @@ function CariContent() {
             <button
               onClick={() => setPage((p) => Math.max(1, p - 1))}
               disabled={page <= 1 || loading}
-              className="rounded-xl bg-slate-200 px-4 py-2 text-sm font-semibold text-slate-700 hover:bg-slate-300 disabled:opacity-50 transition"
+              className="rounded-xl bg-slate-200 px-4 py-2 text-sm font-semibold text-accent-primary hover:bg-slate-300 disabled:opacity-50 transition"
             >
               ← Sebelumnya
             </button>
@@ -226,7 +226,7 @@ function CariContent() {
             <button
               onClick={() => setPage((p) => Math.min(totalPages, p + 1))}
               disabled={page >= totalPages || loading}
-              className="rounded-xl bg-slate-200 px-4 py-2 text-sm font-semibold text-slate-700 hover:bg-slate-300 disabled:opacity-50 transition"
+              className="rounded-xl bg-slate-200 px-4 py-2 text-sm font-semibold text-accent-primary hover:bg-slate-300 disabled:opacity-50 transition"
             >
               Berikutnya →
             </button>

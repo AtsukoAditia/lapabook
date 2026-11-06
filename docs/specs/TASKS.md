@@ -7,29 +7,29 @@
 - [ ] Jalankan diagnostik `openclaw doctor`, aktifkan `verboseDefault: "on"`, dan buat berkas kontrak `.openclaw-lapabook-rules.md` di akar proyek.
 
 ### Sprint 1 — Perf Full-Scan SQL & Stabilitas Memori (Prioritas P2)
-- [ ] **Task 1.1:** Ganti `getBookings()` *full-scan* pada `src/app/api/owner/stats/route.ts` dan `src/app/api/owner/analytics/route.ts` (baris 64) dengan `getBookingsByVenueIds(venueIds)` yang sudah ada di `postgres-adapter.ts` baris 407.
-- [ ] **Task 1.2:** Tambahkan `getBookingsPaged(filter, limit, offset)` pada `DatabaseAdapter` dan `postgres-adapter.ts` (`WHERE` + `LIMIT/OFFSET`), lalu pasang pada `src/app/api/admin/bookings/route.ts` (`?page=&status=`).
-- [ ] **Task 1.3:** Ganti `Promise.all([getBookings(), getCourts(), ...])` pada `admin/commission` (baris 75) dan `admin/analytics/revenue` (baris 134) menjadi 1 kueri agregasi SQL (`SUM/COUNT GROUP BY`).
-- [ ] **Task 1.4:** Tambahkan `getBookingByProofUrl(filename)` (`WHERE payment_proof_url LIKE`) di `postgres-adapter.ts` untuk menggantikan `getBookings()` *full-scan* pada pemeriksaan kepemilikan bukti bayar.
+- [x] **Task 1.1:** Ganti `getBookings()` *full-scan* pada `src/app/api/owner/stats/route.ts` dan `src/app/api/owner/analytics/route.ts` (baris 64) dengan `getBookingsByVenueIds(venueIds)` yang sudah ada di `postgres-adapter.ts` baris 407. — DONE: `getOwnerStats` + `getOwnerAnalytics` agregat scoped.
+- [x] **Task 1.2:** Tambahkan `getBookingsPaged(filter, limit, offset)` pada `DatabaseAdapter` dan `postgres-adapter.ts` (`WHERE` + `LIMIT/OFFSET`), lalu pasang pada `src/app/api/admin/bookings/route.ts` (`?page=&status=`). — DONE: paged + LIMIT 500 fallback.
+- [x] **Task 1.3:** Ganti `Promise.all([getBookings(), getCourts(), ...])` pada `admin/commission` (baris 75) dan `admin/analytics/revenue` (baris 134) menjadi 1 kueri agregasi SQL (`SUM/COUNT GROUP BY`). — DONE: `getCommissionSummary` + `getRevenueAnalytics`.
+- [x] **Task 1.4:** Tambahkan `getBookingByProofUrl(filename)` (`WHERE payment_proof_url LIKE`) di `postgres-adapter.ts` untuk menggantikan `getBookings()` *full-scan* pada pemeriksaan kepemilikan bukti bayar. — DONE.
 
 ### Sprint 2 — Penyelesaian Celah Team Wallet & Split Bill (Prioritas P2)
-- [ ] **Task 2.1:** Lengkapi alur konfirmasi deposit pada `deposits/[depositId]/confirm/route.ts` agar mengubah status `pending -> confirmed` secara atomik dan menulis ke tabel *ledger* transaksi.
-- [ ] **Task 2.2:** Buat endpoint `GET /api/team-wallets/[id]/splits` dan tampilkan daftar riwayat *split bill* beserta tautan tagihan WhatsApp pada tab **Split** di `/profile/wallet/[id]`.
-- [ ] **Task 2.3:** Tambahkan fitur pencarian pelanggan berdasarkan nomor telepon atau email saat menambahkan anggota baru ke dalam *Team Wallet*.
+- [x] **Task 2.1:** Lengkapi alur konfirmasi deposit pada `deposits/[depositId]/confirm/route.ts` agar mengubah status `pending -> confirmed` secara atomik dan menulis ke tabel *ledger* transaksi. — DONE: BEGIN/FOR UPDATE/COMMIT + ledger.
+- [x] **Task 2.2:** Buat endpoint `GET /api/team-wallets/[id]/splits` dan tampilkan daftar riwayat *split bill* beserta tautan tagihan WhatsApp pada tab **Split** di `/profile/wallet/[id]`. — DONE: splits route + SplitTab + buildWaBillLink.
+- [x] **Task 2.3:** Tambahkan fitur pencarian pelanggan berdasarkan nomor telepon atau email saat menambahkan anggota baru ke dalam *Team Wallet*. — DONE: `/api/customers/lookup?q=` + member-search.
 
 ### Sprint 3 — Stabilitas Platform, Migrasi CMS/SEO & Cron H-1 (Prioritas P2)
-- [ ] **Task 3.1:** Migrasikan penyimpanan `cms.ts` dan `seo-settings.json` ke tabel PostgreSQL `platform_settings` (gunakan isi file saat ini sebagai nilai *seed* awal).
-- [ ] **Task 3.2:** Pasang `checkRateLimit` pada `auth/customer/login`, `auth/owner/login`, dan `auth/admin/login`.
-- [ ] **Task 3.3:** Buat endpoint cron `GET /api/cron/reminder-h1` untuk mengirimkan pengingat jadwal bermain otomatis via WhatsApp dan email pada H-1.
+- [x] **Task 3.1:** Migrasikan penyimpanan `cms.ts` dan `seo-settings.json` ke tabel PostgreSQL `platform_settings` (gunakan isi file saat ini sebagai nilai *seed* awal). — DONE: `001_platform_settings.sql` + `getSettingDBFirst`.
+- [x] **Task 3.2:** Pasang `checkRateLimit` pada `auth/customer/login`, `auth/owner/login`, dan `auth/admin/login`. — DONE: `isLoginBlocked/recordLoginFail/resetLoginFail` + `checkRateLimit` di register.
+- [x] **Task 3.3:** Buat endpoint cron `GET /api/cron/reminder-h1` untuk mengirimkan pengingat jadwal bermain otomatis via WhatsApp dan email pada H-1. — DONE.
 
 ### Sprint 4 — Standardisasi Sistem Desain & Pembersihan Emoji (Prioritas P2)
-- [ ] **Task 4.1:** Konfigurasikan fon `Atkinson Hyperlegible` dan `JetBrains Mono` di `src/app/layout.tsx` serta alias warna `accent-*` di `tailwind.config.ts`.
-- [ ] **Task 4.2:** Pindai dan ganti seluruh ~84 karakter emoji yang tersisa di `/dashboard`, `/admin`, dan `/profile` dengan komponen ikon `lucide-react`.
+- [x] **Task 4.1:** Konfigurasikan fon `Atkinson Hyperlegible` dan `JetBrains Mono` di `src/app/layout.tsx` serta alias warna `accent-*` di `tailwind.config.ts`. — DONE.
+- [x] **Task 4.2:** Pindai dan ganti seluruh ~84 karakter emoji yang tersisa di `/dashboard`, `/admin`, dan `/profile` dengan komponen ikon `lucide-react`. — DONE: 0 emoji.
 
 ### Sprint 5 — Arsitektur 5-Role RBAC & Mode Kasir Penjaga Lapangan
-- [ ] **Task 5.1:** Perluas klaim JWT `owner_auth_token` untuk mendukung `role: 'venue_staff'` dan `assignedVenueIds`, buat halaman manajemen staf di `/dashboard/staff`, dan blokir akses `venue_staff` ke rute *payout*/analitik omzet bulanan.
-- [ ] **Task 5.2:** Bangun halaman Mode Kasir `/dashboard/kasir` dengan tampilan **Interactive Timeline Tape Chart**, fitur *1-Tap Walk-In Block* (`POST /api/owner/walk-in`), dan tombol *1-Tap Settlement*.
-- [ ] **Task 5.3:** Pisahkan hak akses `ops_admin` dan `superadmin` pada `admin_auth_token` untuk mengunci persetujuan akhir *payout* dan pengaturan komisi global.
+- [x] **Task 5.1:** Perluas klaim JWT `owner_auth_token` untuk mendukung `role: 'venue_staff'` dan `assignedVenueIds`, buat halaman manajemen staf di `/dashboard/staff`, dan blokir akses `venue_staff` ke rute *payout*/analitik omzet bulanan. — DONE: `requireOwnerScope/requireOwnerOnly` + 403.
+- [x] **Task 5.2:** Bangun halaman Mode Kasir `/dashboard/kasir` dengan tampilan **Interactive Timeline Tape Chart**, fitur *1-Tap Walk-In Block* (`POST /api/owner/walk-in`), dan tombol *1-Tap Settlement*. — DONE.
+- [x] **Task 5.3:** Pisahkan hak akses `ops_admin` dan `superadmin` pada `admin_auth_token` untuk mengunci persetujuan akhir *payout* dan pengaturan komisi global. — DONE: `requireAdminRole/requireSuperadmin`.
 
 ### Sprint 6 — Redesain Mobile-First PWA & Peluncuran Fitur Unggulan (Prioritas P3)
 - [x] **Task 6.1:** Bangun komponen `MobileBottomNav.tsx` (64px + *safe-area*), sematkan **Inline Time-Slot Ribbon** pada kartu pencarian venue, dan ubah alur `/checkout` menjadi *Bottom-Sheet Drawer*.

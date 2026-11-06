@@ -39,8 +39,8 @@ export default function TimeSlotRibbon({ slots, selectedStart, onPick, max = 8 }
               disabled
                 ? "cursor-not-allowed border-slate-200 bg-slate-100 text-slate-400 line-through"
                 : active
-                  ? "border-orange-600 bg-orange-600 text-white shadow"
-                  : "cursor-pointer border-slate-200 bg-white text-slate-700 hover:border-orange-400 hover:bg-orange-50"
+                  ? "border-accent-primary bg-accent-primary text-white shadow"
+                  : "cursor-pointer border-slate-200 bg-white text-accent-primary hover:border-accent-emerald hover:bg-slate-50"
             }`}
           >
             <span className="inline-flex items-center gap-1">
