@@ -145,7 +145,7 @@ function getStatusCard(
         title: "Menunggu Verifikasi Admin",
         body:
           "Bukti transfer sudah diterima. Admin sedang memverifikasi pembayaranmu.",
-        className: "border-blue-200 bg-blue-50 text-blue-800",
+        className: "border-accent-emerald/40 bg-slate-50 text-accent-primary",
       };
     case "confirmed":
       return {
@@ -653,7 +653,7 @@ function SuccessContent() {
 
         {(canSubmitProof || canSubmitSettlement) && (
           <section className="mb-6 overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm">
-            <div className="bg-gradient-to-r from-amber-500 to-orange-500 px-5 py-3">
+            <div className="bg-accent-primary px-5 py-3">
               <h2 className="flex items-center gap-2 text-sm font-bold text-white">
                 <CreditCard className="h-4 w-4" aria-hidden="true" />
                 {canSubmitSettlement ? `Pelunasan — Sisa Rp ${dpRemaining.toLocaleString("id-ID")}` : "Instruksi Pembayaran"}
@@ -773,13 +773,13 @@ function SuccessContent() {
         )}
 
         {/* Add to Calendar */}
-        <section className="mb-6 overflow-hidden rounded-2xl border border-blue-200 bg-white shadow-sm">
+        <section className="mb-6 overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm">
           <div className="p-5">
             <button
               type="button"
               onClick={handleDownloadICS}
               disabled={icsDownloading}
-              className="flex w-full items-center justify-center gap-2 rounded-xl bg-blue-600 px-4 py-3 text-sm font-bold text-white shadow-lg transition hover:bg-blue-700 disabled:opacity-60"
+              className="flex w-full items-center justify-center gap-2 rounded-xl bg-accent-primary px-4 py-3 text-sm font-bold text-white shadow-lg transition hover:bg-slate-800 disabled:opacity-60"
             >
               <CalendarPlus className="h-5 w-5" aria-hidden="true" />
               {icsDownloading ? "Mengunduh..." : "Tambah ke Kalender"}
