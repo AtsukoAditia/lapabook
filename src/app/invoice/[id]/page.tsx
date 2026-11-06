@@ -3,6 +3,7 @@
 import { useEffect, useState } from "react";
 import { useParams } from "next/navigation";
 import { FileText, Printer, Trophy } from "lucide-react";
+import ConvertMabarButton from "@/components/mobile/ConvertMabarButton";
 
 interface InvoiceData {
   bookingId: string;
@@ -253,6 +254,13 @@ export default function InvoicePage() {
               <p className="text-gray-700">{data.notes}</p>
             </div>
           )}
+
+          {/* Sprint 6: convert private booking → mabar publik */}
+          <div className="no-print mt-4 bg-white rounded-xl border p-4">
+            <p className="mb-2 text-sm font-semibold text-slate-900">Butuh teman main?</p>
+            <p className="mb-3 text-xs text-slate-500">Buka slot kosong ke publik, pemain lain bisa join patungan.</p>
+            <ConvertMabarButton bookingCode={data.bookingCode} />
+          </div>
         </div>
       </div>
     </>
