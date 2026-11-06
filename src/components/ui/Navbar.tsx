@@ -65,11 +65,11 @@ export default function Navbar() {
         <div className="flex items-center justify-between h-16">
           {/* Logo */}
           <Link href="/" className="flex items-center gap-2 group">
-            <div className="w-9 h-9 bg-gradient-to-br from-blue-700 to-blue-900 rounded-xl flex items-center justify-center shadow-md group-hover:shadow-lg transition-shadow">
-              <Zap className="h-5 w-5 text-orange-400" aria-hidden="true" />
+            <div className="w-9 h-9 bg-accent-primary rounded-xl flex items-center justify-center shadow-md group-hover:shadow-lg transition-shadow">
+              <Zap className="h-5 w-5 text-accent-emerald" aria-hidden="true" />
             </div>
-            <span className="text-xl font-black text-gray-900 tracking-tight">
-              Lapa<span className="text-blue-800">book</span>
+            <span className="text-xl font-black text-accent-primary tracking-tight">
+              Lapa<span className="text-accent-emerald">book</span>
             </span>
           </Link>
 
@@ -95,16 +95,16 @@ export default function Navbar() {
                 {user.role === "customer" && user.points !== undefined && (
                   <Link
                     href="/profile"
-                    className="flex items-center gap-1.5 px-3 py-1.5 bg-amber-50 border border-amber-200 rounded-full text-sm font-semibold text-amber-700 hover:bg-amber-100 transition-colors"
+                    className="flex items-center gap-1.5 px-3 py-1.5 bg-amber-50 border border-accent-amber/40 rounded-full text-sm font-semibold text-accent-primary hover:bg-amber-100 transition-colors"
                   >
-                    <Star className="h-4 w-4 fill-amber-500 text-amber-500" aria-hidden="true" />
+                    <Star className="h-4 w-4 fill-accent-amber text-accent-amber" aria-hidden="true" />
                     {user.points.toLocaleString()} Poin
                   </Link>
                 )}
                 <div className="relative group">
                   <button className="flex items-center gap-2 px-3 py-2 rounded-lg hover:bg-gray-50 transition-colors">
-                    <div className="w-8 h-8 bg-blue-100 rounded-full flex items-center justify-center">
-                      <span className="text-blue-800 font-bold text-sm">
+                    <div className="w-8 h-8 bg-slate-100 rounded-full flex items-center justify-center">
+                      <span className="text-accent-primary font-bold text-sm">
                         {user.name.charAt(0).toUpperCase()}
                       </span>
                     </div>
@@ -153,13 +153,13 @@ export default function Navbar() {
               <div className="flex items-center gap-2">
                 <Link
                   href="/login"
-                  className="px-4 py-2 text-sm font-medium text-gray-700 hover:text-blue-800 transition-colors"
+                  className="px-4 py-2 text-sm font-medium text-gray-700 hover:text-accent-primary transition-colors"
                 >
                   Masuk
                 </Link>
                 <Link
                   href="/register"
-                  className="px-4 py-2 text-sm font-semibold text-white bg-orange-600 hover:bg-orange-500 rounded-lg transition-colors shadow-sm"
+                  className="px-4 py-2 text-sm font-semibold text-white bg-accent-primary hover:bg-slate-800 rounded-lg transition-colors shadow-sm"
                 >
                   Daftar
                 </Link>
@@ -200,9 +200,9 @@ export default function Navbar() {
               <>
                 <hr className="my-2 border-gray-100" />
                 {user.role === "customer" && user.points !== undefined && (
-                  <div className="flex items-center gap-2 px-3 py-2 bg-amber-50 rounded-lg">
-                    <Star className="h-4 w-4 fill-amber-500 text-amber-500" aria-hidden="true" />
-                    <span className="text-sm font-semibold text-amber-700">
+                  <div className="flex items-center gap-2 px-3 py-2 bg-amber-50 border border-accent-amber/40 rounded-lg">
+                    <Star className="h-4 w-4 fill-accent-amber text-accent-amber" aria-hidden="true" />
+                    <span className="text-sm font-semibold text-accent-primary">
                       {user.points.toLocaleString()} Poin
                     </span>
                   </div>
@@ -246,7 +246,7 @@ export default function Navbar() {
                 <Link
                   href="/register"
                   onClick={() => setMobileOpen(false)}
-                  className="flex items-center justify-center gap-2 w-full text-center px-4 py-2.5 text-sm font-semibold text-white bg-orange-600 hover:bg-orange-500 rounded-lg mt-2"
+                  className="flex items-center justify-center gap-2 w-full text-center px-4 py-2.5 text-sm font-semibold text-white bg-accent-primary hover:bg-slate-800 rounded-lg mt-2"
                 >
                   <Sparkles className="h-4 w-4" aria-hidden="true" /> Daftar Sekarang
                 </Link>
@@ -265,7 +265,7 @@ function NavLink({ href, active, children }: { href: string; active: boolean; ch
       href={href}
       className={`flex items-center gap-1.5 px-3 py-2 rounded-lg text-sm font-medium transition-colors ${
         active
-          ? "bg-blue-50 text-blue-800"
+          ? "bg-slate-100 text-accent-primary"
           : "text-gray-600 hover:text-gray-900 hover:bg-gray-50"
       }`}
     >
