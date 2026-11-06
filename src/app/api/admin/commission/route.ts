@@ -1,15 +1,11 @@
 import { NextResponse } from "next/server";
-import { cookies } from "next/headers";
-import { verifyToken, ADMIN_TOKEN_NAME } from "@/lib/auth/jwt";
+import { requireAdminRole, requireSuperadmin } from "@/lib/auth/guards";
 import { getDatabaseAdapter } from "@/lib/adapters";
 
 export async function GET() {
   try {
-    const cookieStore = await cookies();
-    const token = cookieStore.get(ADMIN_TOKEN_NAME)?.value;
-    if (!token) return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
-    const session = await verifyToken(token);
-    if (!session || !["admin", "super_admin"].includes(session.role)) {
+    const session = await requireAdminRole();
+    if (!session) {
       return NextResponse.json({ error: "Forbidden" }, { status: 403 });
     }
 
@@ -30,12 +26,9 @@ export async function GET() {
 
 export async function PATCH(request: Request) {
   try {
-    const cookieStore = await cookies();
-    const token = cookieStore.get(ADMIN_TOKEN_NAME)?.value;
-    if (!token) return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
-    const session = await verifyToken(token);
-    if (!session || session.role !== "super_admin") {
-      return NextResponse.json({ error: "Hanya super admin" }, { status: 403 });
+    const session = await requireSuperadmin();
+    if (!session) {
+      return NextResponse.json({ error: "Hanya superadmin" }, { status: 403 });
     }
 
     const body = await request.json();

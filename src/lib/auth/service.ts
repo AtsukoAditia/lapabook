@@ -256,3 +256,30 @@ export async function getOwnerByAdminId(adminId: string) {
   const adapter = getDatabaseAdapter();
   return adapter.getVenueOwnerByAdminId(adminId);
 }
+
+// ─── Venue Staff Auth ───
+
+export async function authenticateStaff(email: string, password: string) {
+  const adapter = getDatabaseAdapter();
+  if (!adapter.getStaffByEmail) return null;
+  const staff = await adapter.getStaffByEmail(email);
+  if (!staff || !staff.isActive) return null;
+  if (!verifyPassword(password, staff.passwordHash)) return null;
+  return staff;
+}
+
+export async function createVenueStaff(ownerId: string, data: { name: string; email: string; password: string; assignedVenueIds: string[] }) {
+  const adapter = getDatabaseAdapter();
+  if (!adapter.createStaff || !adapter.getStaffByEmail) throw new Error("Staff store tidak didukung adapter ini");
+  const existing = await adapter.getStaffByEmail(data.email).catch(() => null);
+  if (existing) throw new Error("Email staf sudah terdaftar");
+  return adapter.createStaff({
+    id: `vs-${Date.now()}`,
+    ownerId,
+    name: data.name,
+    email: data.email,
+    passwordHash: hashPassword(data.password),
+    assignedVenueIds: data.assignedVenueIds,
+    isActive: true,
+  });
+}

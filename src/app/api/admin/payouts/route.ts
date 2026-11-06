@@ -1,20 +1,12 @@
 import { NextResponse } from "next/server";
-import { cookies } from "next/headers";
-import { verifyToken, ADMIN_TOKEN_NAME } from "@/lib/auth/jwt";
+import { requireAdminRole, requireSuperadmin } from "@/lib/auth/guards";
 import { Pool } from "pg";
 
 const globalForPg = globalThis as unknown as { __pgPoolAdminPayouts?: Pool };
 const pool = globalForPg.__pgPoolAdminPayouts ?? new Pool({ connectionString: process.env.DATABASE_URL });
 if (!globalForPg.__pgPoolAdminPayouts) globalForPg.__pgPoolAdminPayouts = pool;
 
-async function requireAdmin() {
-  const cookieStore = await cookies();
-  const token = cookieStore.get(ADMIN_TOKEN_NAME)?.value;
-  if (!token) return null;
-  const session = await verifyToken(token);
-  if (!session || !["admin", "super_admin"].includes(session.role)) return null;
-  return session;
-}
+const requireAdmin = requireAdminRole;
 
 export async function GET() {
   try {
@@ -45,15 +37,21 @@ export async function GET() {
 }
 
 // body: { id, action: "approve" | "reject" | "paid", note? }
+// ops_admin: approve/reject saja. Aksi final "paid" hanya superadmin.
 export async function POST(request: Request) {
   try {
-    const session = await requireAdmin();
-    if (!session) return NextResponse.json({ error: "Forbidden" }, { status: 403 });
     const body = await request.json();
     const id = String(body?.id ?? "");
     const action = String(body?.action ?? "");
     const note = body?.note ? String(body.note).slice(0, 500) : "";
     const next: Record<string, string> = { approve: "approved", reject: "rejected", paid: "paid" };
+    let session = await requireAdmin();
+    if (!session) return NextResponse.json({ error: "Forbidden" }, { status: 403 });
+    if (action === "paid") {
+      const sup = await requireSuperadmin();
+      if (!sup) return NextResponse.json({ error: "Aksi final hanya superadmin" }, { status: 403 });
+      session = { ...sup, role: "superadmin" as const };
+    }
     if (!id || !next[action]) {
       return NextResponse.json({ error: "id + action (approve/reject/paid) wajib" }, { status: 400 });
     }

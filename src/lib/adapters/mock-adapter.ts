@@ -61,6 +61,7 @@ import type {
   GroupBookingParticipant,
   GroupBookingTimeSlot,
   GroupBookingDetail,
+  VenueStaff,
 } from "@/lib/types/domain";
 import {
   mockSports,
@@ -87,6 +88,7 @@ const g = globalThis as unknown as {
   __lapabookPaymentMethods: PaymentMethod[];
   __lapabookAreas: Area[];
   __lapabookVenueOwners: VenueOwner[];
+  __lapabookVenueStaff: VenueStaff[];
 };
 
 function getBookings(): Booking[] {
@@ -108,6 +110,10 @@ function getAuditLog(): AuditLogEntry[] {
 function getNotifications(): NotificationLog[] {
   if (!g.__lapabookNotifications) g.__lapabookNotifications = [];
   return g.__lapabookNotifications;
+}
+function getVenueStaff(): VenueStaff[] {
+  if (!g.__lapabookVenueStaff) g.__lapabookVenueStaff = [];
+  return g.__lapabookVenueStaff;
 }
 function getAdmins(): AdminUser[] {
   if (!g.__lapabookAdmins) {
@@ -344,6 +350,27 @@ export class MockAdapter implements DatabaseAdapter {
 
   async getVenueOwnerByAdminId(adminId: string): Promise<VenueOwner | null> {
     return getVenueOwners().find(o => o.adminId === adminId) ?? null;
+  }
+
+  // ── Venue Staff (kasir) — in-memory ──
+  async getStaffByEmail(email: string): Promise<VenueStaff | null> {
+    return getVenueStaff().find(s => s.email.toLowerCase() === email.toLowerCase() && s.isActive) ?? null;
+  }
+
+  async getStaffByOwner(ownerId: string): Promise<VenueStaff[]> {
+    return getVenueStaff().filter(s => s.ownerId === ownerId);
+  }
+
+  async createStaff(data: Omit<VenueStaff, "createdAt">): Promise<VenueStaff> {
+    const staff: VenueStaff = { ...data, createdAt: new Date().toISOString() };
+    getVenueStaff().push(staff);
+    return { ...staff };
+  }
+
+  async deleteStaff(id: string): Promise<void> {
+    const arr = getVenueStaff();
+    const i = arr.findIndex(s => s.id === id);
+    if (i >= 0) arr.splice(i, 1);
   }
 
   // ── Venues ──

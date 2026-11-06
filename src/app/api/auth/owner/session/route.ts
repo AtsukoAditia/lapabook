@@ -9,7 +9,7 @@ export async function GET() {
     return NextResponse.json({ user: null });
   }
   const session = await verifyToken(token);
-  if (!session || session.role !== "owner") {
+  if (!session || (session.role !== "owner" && session.role !== "venue_staff")) {
     return NextResponse.json({ user: null });
   }
   return NextResponse.json({
@@ -19,6 +19,7 @@ export async function GET() {
       name: session.name,
       email: session.email,
       ownerId: session.ownerId,
+      assignedVenueIds: session.assignedVenueIds ?? [],
     },
   });
 }

@@ -357,20 +357,34 @@ export interface AdminUser {
   name: string;
   email: string;
   passwordHash: string;
-  role: "super_admin" | "admin" | "staff";
+  role: "super_admin" | "admin" | "staff" | "ops_admin" | "superadmin";
   isActive: boolean;
   createdAt: string;
   lastLoginAt?: string;
 }
 
+/** Penjaga/kasir venue — login via owner portal, akses venue terbatas */
+export interface VenueStaff {
+  id: string;
+  ownerId: string;
+  name: string;
+  email: string;
+  passwordHash: string;
+  assignedVenueIds: string[];
+  isActive: boolean;
+  createdAt: string;
+}
+
 export interface AuthSession {
   userId: string;
-  role: "admin" | "super_admin" | "staff" | "customer" | "owner";
+  role: "admin" | "super_admin" | "staff" | "customer" | "owner" | "venue_staff" | "ops_admin" | "superadmin";
   name: string;
   email: string;
   expiresAt: string;
   /** For owner sessions — which venue owner record */
   ownerId?: string;
+  /** For venue_staff — venue scope */
+  assignedVenueIds?: string[];
   /** For admin sessions impersonating an owner */
   impersonating?: string;
 }
