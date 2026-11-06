@@ -1058,4 +1058,24 @@ export class MockAdapter implements DatabaseAdapter {
   async markGroupBookingWinner(): Promise<GroupBookingTimeSlot> { throw new Error('Not implemented in MockAdapter'); }
   async getVoucherByCode(_code: string): Promise<VoucherRow | null> { return null; }
   async incrementVoucherUsage(_code: string): Promise<boolean> { return false; }
+
+  // ── Platform Settings (Sprint 3): in-memory key-value ──
+  private _settings(): Map<string, unknown> {
+    const g2 = g as unknown as { __lapabookSettings?: Map<string, unknown> };
+    if (!g2.__lapabookSettings) g2.__lapabookSettings = new Map();
+    return g2.__lapabookSettings;
+  }
+  async getSetting(key: string): Promise<unknown> {
+    return this._settings().get(key) ?? null;
+  }
+  async setSetting(key: string, value: unknown): Promise<void> {
+    this._settings().set(key, value);
+  }
+
+  // ── Reminder H-1 (Sprint 3) ──
+  async getBookingsByDate(date: string): Promise<Booking[]> {
+    return getBookings().filter(
+      (b) => b.bookingDate === date && (b.bookingStatus === "confirmed" || b.bookingStatus === "paid"),
+    );
+  }
 }
