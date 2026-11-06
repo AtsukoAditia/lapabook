@@ -36,6 +36,7 @@ export async function GET(request: Request, { params }: { params: Promise<{ id: 
               COALESCE(json_agg(json_build_object(
                 'customerId', m.customer_id,
                 'customerName', c.name,
+                'customerPhone', c.phone,
                 'amount', m.amount,
                 'status', m.status,
                 'paidAt', m.paid_at

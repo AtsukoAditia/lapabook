@@ -15,6 +15,7 @@ import {
   Crown,
   CheckCircle2,
   ChevronDown,
+  MessageCircle,
 } from "lucide-react";
 
 /* ---------- Types (match API rows) ---------- */
@@ -67,6 +68,7 @@ interface PlayerResult {
 interface SplitMember {
   customerId: string;
   customerName: string | null;
+  customerPhone: string | null;
   amount: string | number;
   status: string;
   paidAt: string | null;
@@ -85,6 +87,15 @@ interface Split {
 type Tab = "members" | "deposits" | "transactions" | "split";
 
 /* ---------- Helpers ---------- */
+
+function buildWaBillLink(phone: string | null, walletName: string, amount: number) {
+  const msg =
+    `Halo! Tagihan patungan *${walletName}* sebesar ${formatIDR(amount)}. ` +
+    `Mohon segera dibayar. Terima kasih!`;
+  const digits = (phone ?? "").replace(/\D/g, "");
+  const num = digits.startsWith("0") ? `62${digits.slice(1)}` : digits;
+  return `https://wa.me/${num}?text=${encodeURIComponent(msg)}`;
+}
 
 function formatIDR(amount: number) {
   return `Rp ${amount.toLocaleString("id-ID")}`;
@@ -226,19 +237,21 @@ export default function WalletDetailPage() {
 
       {/* Tabs */}
       <div className="max-w-lg mx-auto px-4 -mt-8 relative z-10">
-        <div className="bg-white rounded-2xl shadow-lg flex overflow-hidden">
+        <div className="bg-white rounded-2xl shadow-lg flex overflow-hidden" role="tablist" aria-label="Tab wallet">
           {tabs.map((t) => (
             <button
               key={t.key}
               onClick={() => setTab(t.key)}
-              className={`flex-1 py-3 flex flex-col items-center gap-1 text-xs font-medium transition ${
+              className={`flex-1 min-h-[44px] py-3 px-1 flex flex-col items-center justify-center gap-1 text-xs font-medium transition cursor-pointer ${
                 tab === t.key
                   ? "text-primary-600 border-b-2 border-primary-500 bg-primary-50"
                   : "text-gray-500 hover:text-gray-700"
               }`}
+              role="tab"
+              aria-selected={tab === t.key}
             >
               {t.icon}
-              {t.label}
+              <span>{t.label}</span>
             </button>
           ))}
         </div>
@@ -972,11 +985,22 @@ function SplitTab({
                           >
                             {m.status === "paid" ? "Lunas" : "Pending"}
                           </span>
+                          {m.status === "pending" && m.customerPhone && (
+                            <a
+                              href={buildWaBillLink(m.customerPhone, wallet.name, Number(m.amount) || 0)}
+                              target="_blank"
+                              rel="noopener noreferrer"
+                              aria-label={`Tagih ${m.customerName ?? "member"} via WhatsApp`}
+                              className="inline-flex items-center justify-center min-w-[44px] min-h-[44px] p-2 rounded-lg text-green-600 hover:bg-green-50 transition"
+                            >
+                              <MessageCircle className="w-5 h-5" aria-hidden="true" />
+                            </a>
+                          )}
                           {isOwner && m.status === "pending" && (
                             <button
                               onClick={() => markPaid(s.id, m.customerId)}
                               disabled={marking !== null}
-                              className="text-xs font-semibold bg-brand-600 hover:bg-brand-700 disabled:bg-gray-300 disabled:cursor-not-allowed text-white px-3 py-1.5 rounded-lg transition"
+                              className="text-xs font-semibold bg-green-700 hover:bg-green-800 disabled:bg-gray-300 disabled:cursor-not-allowed text-white px-3 min-h-[44px] rounded-lg transition cursor-pointer"
                             >
                               {marking === `${s.id}:${m.customerId}` ? "Memproses..." : "Tandai Lunas"}
                             </button>
