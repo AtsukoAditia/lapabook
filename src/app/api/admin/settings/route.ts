@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { Pool } from "pg";
 import { logAudit } from "@/lib/audit";
+import { requireAdminRole, requireSuperadmin } from "@/lib/auth/guards";
 
 const globalForPg = globalThis as unknown as { __pgPool?: Pool };
 const pool = globalForPg.__pgPool ?? new Pool({ connectionString: process.env.DATABASE_URL });
@@ -10,6 +11,8 @@ const KNOWN_KEYS = ["platform_fee_default", "settlement_cutoff_hour", "app_name"
 
 export async function GET() {
   try {
+    const session = await requireAdminRole();
+    if (!session) return NextResponse.json({ error: "Forbidden" }, { status: 403 });
     const { rows } = await pool.query(
       "SELECT key, value, updated_by, updated_at FROM platform_settings ORDER BY key"
     );
@@ -24,6 +27,9 @@ export async function GET() {
 
 export async function PUT(req: NextRequest) {
   try {
+    // Komisi global & pengaturan platform hanya superadmin.
+    const session = await requireSuperadmin();
+    if (!session) return NextResponse.json({ error: "Hanya superadmin" }, { status: 403 });
     const body = await req.json();
     const updates: Record<string, unknown> = body.settings ?? {};
     const keys = Object.keys(updates).filter((k) => (KNOWN_KEYS as readonly string[]).includes(k));
@@ -31,7 +37,7 @@ export async function PUT(req: NextRequest) {
       return NextResponse.json({ error: "Tidak ada key valid" }, { status: 400 });
     }
 
-    const updatedBy = typeof body.updatedBy === "string" ? body.updatedBy : "admin";
+    const updatedBy = session.email ?? "superadmin";
 
     for (const key of keys) {
       await pool.query(
