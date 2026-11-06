@@ -49,11 +49,11 @@ export default function AdminReviewsPage() {
 
   return (
     <AdminLayout>
-      <div className="mb-6 overflow-hidden rounded-2xl bg-gradient-to-r from-amber-600 via-orange-600 to-red-600 p-6 shadow-xl sm:p-8">
+      <div className="mb-6 overflow-hidden rounded-2xl bg-gradient-to-r from-accent-amber via-accent-amber to-accent-rose p-6 shadow-xl sm:p-8">
         <h1 className="flex items-center gap-2 text-2xl font-black text-white sm:text-3xl">
           <Star aria-hidden={true} className="h-6 w-6" fill="currentColor" /> Moderasi Ulasan
         </h1>
-        <p className="mt-1 text-sm text-orange-100">
+        <p className="mt-1 text-sm text-slate-300">
           {reviews.length} total ulasan · {reviews.filter((r) => !r.isVisible).length} disembunyikan
         </p>
       </div>
