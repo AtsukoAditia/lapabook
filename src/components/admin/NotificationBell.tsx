@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useState, useRef } from "react";
-import { Bell } from "lucide-react";
+import { Bell, ArrowRight } from "lucide-react";
 import type { NotificationLog } from "@/lib/types/domain";
 
 export default function NotificationBell() {
@@ -209,7 +209,7 @@ export default function NotificationBell() {
                 className="block text-center text-xs font-semibold text-primary-500 hover:text-primary-600 transition-colors"
                 onClick={() => setOpen(false)}
               >
-                Lihat Semua Notifikasi →
+                Lihat Semua Notifikasi <ArrowRight aria-hidden={true} className="h-3.5 w-3.5 inline" />
               </a>
             </div>
           )}
