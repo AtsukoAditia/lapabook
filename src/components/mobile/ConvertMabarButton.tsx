@@ -35,7 +35,7 @@ export default function ConvertMabarButton({ bookingCode }: { bookingCode: strin
         type="button"
         onClick={handleConvert}
         disabled={loading}
-        className="inline-flex min-h-[44px] cursor-pointer items-center gap-2 rounded-xl border-2 border-blue-700 bg-white px-4 py-2.5 text-sm font-bold text-blue-800 transition hover:bg-blue-50 disabled:opacity-60"
+        className="inline-flex min-h-[44px] cursor-pointer items-center gap-2 rounded-xl border-2 border-accent-primary bg-white px-4 py-2.5 text-sm font-bold text-accent-primary transition hover:bg-slate-100 disabled:opacity-60"
       >
         <Users className="h-4 w-4" aria-hidden={true} />
         {loading ? "Memproses..." : "Convert ke Mabar Publik"}
