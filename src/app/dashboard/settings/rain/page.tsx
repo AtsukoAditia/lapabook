@@ -203,14 +203,14 @@ export default function OwnerRainDiscountPage() {
         {/* Education Toggle */}
         <button
           onClick={() => setShowEducation(!showEducation)}
-          className="w-full bg-blue-50 border border-blue-200 rounded-2xl p-4 text-left hover:bg-blue-100 transition-colors"
+          className="w-full bg-slate-100 border border-slate-200 rounded-2xl p-4 text-left hover:bg-blue-100 transition-colors"
         >
           <div className="flex items-center justify-between">
             <div className="flex items-center gap-2">
-              <BookOpen aria-hidden={true} className="h-5 w-5 text-blue-600" />
-              <span className="font-bold text-blue-900">Pelajari tentang Diskon Cuaca</span>
+              <BookOpen aria-hidden={true} className="h-5 w-5 text-accent-primary" />
+              <span className="font-bold text-accent-primary">Pelajari tentang Diskon Cuaca</span>
             </div>
-            <span className="text-blue-500 inline-flex">{showEducation ? (<ChevronUp aria-hidden={true} className="h-4 w-4" />) : (<ChevronDown aria-hidden={true} className="h-4 w-4" />)}</span>
+            <span className="text-accent-primary inline-flex">{showEducation ? (<ChevronUp aria-hidden={true} className="h-4 w-4" />) : (<ChevronDown aria-hidden={true} className="h-4 w-4" />)}</span>
           </div>
         </button>
 
@@ -253,9 +253,9 @@ export default function OwnerRainDiscountPage() {
                 <div key={level} className="bg-white rounded-2xl shadow-sm border border-gray-100 p-6">
                   <div className="flex items-center gap-3 mb-4">
                     {level === "light" ? (
-                      <CloudDrizzle aria-hidden={true} className="h-6 w-6 text-blue-500" />
+                      <CloudDrizzle aria-hidden={true} className="h-6 w-6 text-accent-primary" />
                     ) : level === "moderate" ? (
-                      <CloudRain aria-hidden={true} className="h-6 w-6 text-blue-600" />
+                      <CloudRain aria-hidden={true} className="h-6 w-6 text-accent-primary" />
                     ) : (
                       <CloudLightning aria-hidden={true} className="h-6 w-6 text-indigo-600" />
                     )}
