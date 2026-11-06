@@ -411,7 +411,7 @@ function MembersTab({
               <div className="flex-1 min-w-0">
                 <p className="text-sm font-medium text-gray-800 truncate flex items-center gap-1.5">
                   {m.customer_name ?? "Member"}
-                  {m.role === "owner" && <Crown className="w-3.5 h-3.5 text-accent-500" />}
+                  {m.role === "owner" && <Crown className="w-3.5 h-3.5 text-brand-500" />}
                 </p>
                 <p className="text-xs text-gray-400 capitalize">{m.role}</p>
               </div>
@@ -546,7 +546,7 @@ function DepositsTab({
           <button
             type="submit"
             disabled={submitting || !amount.trim()}
-            className="w-full mt-4 bg-accent-600 hover:bg-accent-700 disabled:bg-gray-300 disabled:cursor-not-allowed text-white font-semibold py-2.5 rounded-xl transition"
+            className="w-full mt-4 bg-brand-600 hover:bg-brand-700 disabled:bg-gray-300 disabled:cursor-not-allowed text-white font-semibold py-2.5 rounded-xl transition"
           >
             {submitting ? "Memproses..." : "Buat Deposit"}
           </button>
@@ -588,7 +588,7 @@ function DepositsTab({
                       <button
                         onClick={() => confirmDeposit(d.id)}
                         disabled={confirming !== null}
-                        className="text-xs font-semibold bg-accent-600 hover:bg-accent-700 disabled:bg-gray-300 disabled:cursor-not-allowed text-white px-3 py-1.5 rounded-lg transition"
+                        className="text-xs font-semibold bg-brand-600 hover:bg-brand-700 disabled:bg-gray-300 disabled:cursor-not-allowed text-white px-3 py-1.5 rounded-lg transition"
                       >
                         {confirming === d.id ? "Memproses..." : "Konfirmasi"}
                       </button>
@@ -917,7 +917,7 @@ function SplitTab({
         <button
           type="submit"
           disabled={submitting || !totalNum || selected.size === 0}
-          className="w-full mt-4 bg-accent-600 hover:bg-accent-700 disabled:bg-gray-300 disabled:cursor-not-allowed text-white font-semibold py-2.5 rounded-xl transition"
+          className="w-full mt-4 bg-brand-600 hover:bg-brand-700 disabled:bg-gray-300 disabled:cursor-not-allowed text-white font-semibold py-2.5 rounded-xl transition"
         >
           {submitting ? "Memproses..." : "Buat Split Bill"}
         </button>
@@ -976,7 +976,7 @@ function SplitTab({
                             <button
                               onClick={() => markPaid(s.id, m.customerId)}
                               disabled={marking !== null}
-                              className="text-xs font-semibold bg-accent-600 hover:bg-accent-700 disabled:bg-gray-300 disabled:cursor-not-allowed text-white px-3 py-1.5 rounded-lg transition"
+                              className="text-xs font-semibold bg-brand-600 hover:bg-brand-700 disabled:bg-gray-300 disabled:cursor-not-allowed text-white px-3 py-1.5 rounded-lg transition"
                             >
                               {marking === `${s.id}:${m.customerId}` ? "Memproses..." : "Tandai Lunas"}
                             </button>
