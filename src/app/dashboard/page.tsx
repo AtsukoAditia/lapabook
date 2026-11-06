@@ -56,11 +56,11 @@ export default function OwnerDashboard() {
   }
 
   const cards: { label: string; value: string | number; icon: LucideIcon; color: string }[] = [
-    { label: "Total Booking", value: stats?.totalBookings ?? 0, icon: ClipboardList, color: "from-blue-500 to-blue-600" },
-    { label: "Menunggu Konfirmasi", value: stats?.pendingBookings ?? 0, icon: Clock, color: "from-amber-500 to-orange-500" },
+    { label: "Total Booking", value: stats?.totalBookings ?? 0, icon: ClipboardList, color: "from-accent-primary to-accent-primary" },
+    { label: "Menunggu Konfirmasi", value: stats?.pendingBookings ?? 0, icon: Clock, color: "from-accent-amber to-accent-amber" },
     { label: "Dikonfirmasi", value: stats?.confirmedBookings ?? 0, icon: CheckCircle2, color: "from-emerald-500 to-teal-500" },
     { label: "Total Pendapatan", value: `Rp${(stats?.totalRevenue ?? 0).toLocaleString("id-ID")}`, icon: Wallet, color: "from-purple-500 to-pink-500" },
-    { label: "Total Lapangan", value: stats?.totalCourts ?? 0, icon: LandPlot, color: "from-cyan-500 to-blue-500" },
+    { label: "Total Lapangan", value: stats?.totalCourts ?? 0, icon: LandPlot, color: "from-accent-cyan to-accent-cyan" },
     { label: "Lapangan Aktif", value: stats?.activeCourts ?? 0, icon: Activity, color: "from-emerald-400 to-emerald-600" },
   ];
 
