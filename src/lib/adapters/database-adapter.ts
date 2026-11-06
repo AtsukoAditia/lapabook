@@ -52,6 +52,7 @@ import type {
   GroupBookingParticipant,
   GroupBookingTimeSlot,
   GroupBookingDetail,
+  VenueStaff,
 } from "@/lib/types/domain";
 
 export interface CreateBookingInput {
@@ -140,6 +141,11 @@ export interface DatabaseAdapter {
   // Venue Owners
   getVenueOwners(): Promise<VenueOwner[]>;
   getVenueOwnerByAdminId(adminId: string): Promise<VenueOwner | null>;
+  // Venue staff (kasir) — in-memory/pg JSON; scope assignedVenueIds
+  getStaffByEmail?(email: string): Promise<VenueStaff | null>;
+  getStaffByOwner?(ownerId: string): Promise<VenueStaff[]>;
+  createStaff?(data: Omit<VenueStaff, "createdAt">): Promise<VenueStaff>;
+  deleteStaff?(id: string): Promise<void>;
   getVenueOwnerById(id: string): Promise<VenueOwner | null>;
 
   // Venues
