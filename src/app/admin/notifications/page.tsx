@@ -125,7 +125,7 @@ export default function NotificationsPage() {
           </p>
         </div>
         {unreadCount > 0 && (
-          <span className="rounded-full bg-blue-100 px-3 py-1 text-sm font-medium text-blue-800">
+          <span className="rounded-full bg-slate-100 px-3 py-1 text-sm font-medium text-accent-primary">
             {unreadCount} belum dibaca
           </span>
         )}
@@ -139,7 +139,7 @@ export default function NotificationsPage() {
 
       {loading ? (
         <div className="flex items-center justify-center py-16">
-          <div className="h-8 w-8 animate-spin rounded-full border-4 border-blue-600 border-t-transparent" />
+          <div className="h-8 w-8 animate-spin rounded-full border-4 border-accent-primary border-t-transparent" />
         </div>
       ) : notifications.length === 0 ? (
         <div className="rounded-xl border border-gray-200 bg-white py-16 text-center">
@@ -158,7 +158,7 @@ export default function NotificationsPage() {
               className={`rounded-xl border bg-white p-4 shadow-sm transition ${
                 notif.readAt
                   ? "border-gray-200 opacity-70"
-                  : "border-blue-200"
+                  : "border-slate-200"
               }`}
             >
               <div className="flex items-start justify-between gap-3">
