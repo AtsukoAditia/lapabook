@@ -39,7 +39,7 @@ export default function CheckoutDrawer({ open, onClose, title, children }: Props
         onClick={(e) => e.stopPropagation()}
       >
         <div className="mb-4 flex items-center justify-between">
-          <h2 className="text-lg font-black text-slate-900">{title ?? "Checkout"}</h2>
+          <h2 className="text-lg font-black text-accent-primary">{title ?? "Checkout"}</h2>
           <button
             type="button"
             onClick={onClose}
