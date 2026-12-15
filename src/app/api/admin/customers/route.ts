@@ -1,4 +1,5 @@
 import { NextResponse } from "next/server";
+import { requireAdminRole } from "@/lib/auth/guards";
 import { Pool } from "pg";
 
 const globalForPg = globalThis as unknown as { __pgPool?: Pool };
@@ -30,6 +31,9 @@ function toCustomer(r: Record<string, unknown>) {
 
 export async function GET(request: Request) {
   try {
+    const session = await requireAdminRole();
+    if (!session) return NextResponse.json({ error: "Forbidden" }, { status: 403 });
+
     const url = new URL(request.url);
     const pageParam = url.searchParams.get("page");
 

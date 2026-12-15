@@ -1,4 +1,5 @@
 import { NextResponse } from "next/server";
+import { requireAdminMutation, requireAdminRole } from "@/lib/auth/guards";
 import {
   getNotificationLogs,
   markNotificationRead,
@@ -7,6 +8,9 @@ import {
 // GET /api/admin/notifications?bookingId=xxx
 export async function GET(request: Request) {
   try {
+    const session = await requireAdminRole();
+    if (!session) return NextResponse.json({ error: "Forbidden" }, { status: 403 });
+
     const { searchParams } = new URL(request.url);
     const bookingId = searchParams.get("bookingId") || undefined;
 
@@ -24,6 +28,9 @@ export async function GET(request: Request) {
 // PATCH /api/admin/notifications — mark as read
 export async function PATCH(request: Request) {
   try {
+    const session = await requireAdminMutation();
+    if (!session) return NextResponse.json({ error: "Forbidden" }, { status: 403 });
+
     const body = await request.json();
     const { id } = body;
 

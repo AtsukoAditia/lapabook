@@ -1,22 +1,28 @@
 import { NextResponse } from "next/server";
-import { cookies } from "next/headers";
-import { verifyToken, OWNER_TOKEN_NAME } from "@/lib/auth/jwt";
+import { requireAdminMutation, requireOwnerOnly } from "@/lib/auth/guards";
+import { getDatabaseAdapter } from "@/lib/adapters";
 import { Pool } from "pg";
 
 const globalForPg = globalThis as unknown as { __pgPool?: Pool };
 const pool = globalForPg.__pgPool ?? new Pool({ connectionString: process.env.DATABASE_URL });
 if (!globalForPg.__pgPool) globalForPg.__pgPool = pool;
 
+async function authorizeCamera(venueId: string): Promise<"ok" | "unauthorized" | "forbidden"> {
+  const admin = await requireAdminMutation();
+  if (admin) return "ok";
+  const owner = await requireOwnerOnly();
+  if (!owner) return "unauthorized";
+  const venues = await getDatabaseAdapter().getVenuesByOwner(owner.ownerId);
+  return venues.some((v) => v.id === venueId) ? "ok" : "forbidden";
+}
+
 export async function PUT(request: Request, { params }: { params: Promise<{ id: string; cameraId: string }> }) {
   try {
-    const cookieStore = await cookies();
-    const token = cookieStore.get(OWNER_TOKEN_NAME)?.value;
-    const session = token ? await verifyToken(token) : null;
-    if (!session || !["owner", "admin", "super_admin"].includes(session.role)) {
-      return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
-    }
+    const { id: venueId, cameraId } = await params;
+    const auth = await authorizeCamera(venueId);
+    if (auth === "unauthorized") return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
+    if (auth === "forbidden") return NextResponse.json({ error: "Venue bukan milik Anda" }, { status: 403 });
 
-    const { cameraId } = await params;
     const { name, cameraType, snapshotUrl, crowdLevel, isPublic, status } = await request.json();
 
     const fields: string[] = [];
@@ -33,9 +39,11 @@ export async function PUT(request: Request, { params }: { params: Promise<{ id: 
       return NextResponse.json({ error: "Tidak ada data yang diupdate" }, { status: 400 });
     }
 
-    p.push(cameraId);
+    p.push(cameraId, venueId);
     const { rows } = await pool.query(
-      `UPDATE venue_cameras SET ${fields.join(",")}, last_updated = NOW() WHERE id = $${p.length} RETURNING *`, p);
+      `UPDATE venue_cameras SET ${fields.join(",")}, last_updated = NOW() WHERE id = $${p.length - 1} AND venue_id = $${p.length} RETURNING *`,
+      p,
+    );
 
     return NextResponse.json({ success: true, data: rows[0] });
   } catch (error) {
@@ -46,15 +54,12 @@ export async function PUT(request: Request, { params }: { params: Promise<{ id: 
 
 export async function DELETE(request: Request, { params }: { params: Promise<{ id: string; cameraId: string }> }) {
   try {
-    const cookieStore = await cookies();
-    const token = cookieStore.get(OWNER_TOKEN_NAME)?.value;
-    const session = token ? await verifyToken(token) : null;
-    if (!session || !["owner", "admin", "super_admin"].includes(session.role)) {
-      return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
-    }
+    const { id: venueId, cameraId } = await params;
+    const auth = await authorizeCamera(venueId);
+    if (auth === "unauthorized") return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
+    if (auth === "forbidden") return NextResponse.json({ error: "Venue bukan milik Anda" }, { status: 403 });
 
-    const { cameraId } = await params;
-    await pool.query("DELETE FROM venue_cameras WHERE id = $1", [cameraId]);
+    await pool.query("DELETE FROM venue_cameras WHERE id = $1 AND venue_id = $2", [cameraId, venueId]);
     return NextResponse.json({ success: true });
   } catch (error) {
     console.error("Camera DELETE error:", error);

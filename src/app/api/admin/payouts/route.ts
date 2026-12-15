@@ -1,5 +1,6 @@
 import { NextResponse } from "next/server";
-import { requireAdminRole, requireSuperadmin } from "@/lib/auth/guards";
+import { requireAdminMutation, requireAdminRole, requireSuperadmin } from "@/lib/auth/guards";
+import { logAudit } from "@/lib/audit";
 import { Pool } from "pg";
 
 const globalForPg = globalThis as unknown as { __pgPoolAdminPayouts?: Pool };
@@ -45,7 +46,7 @@ export async function POST(request: Request) {
     const action = String(body?.action ?? "");
     const note = body?.note ? String(body.note).slice(0, 500) : "";
     const next: Record<string, string> = { approve: "approved", reject: "rejected", paid: "paid" };
-    let session = await requireAdmin();
+    let session = await requireAdminMutation();
     if (!session) return NextResponse.json({ error: "Forbidden" }, { status: 403 });
     if (action === "paid") {
       const sup = await requireSuperadmin();
@@ -55,13 +56,16 @@ export async function POST(request: Request) {
     if (!id || !next[action]) {
       return NextResponse.json({ error: "id + action (approve/reject/paid) wajib" }, { status: 400 });
     }
+    // approve/reject dari 'requested'; final 'paid' boleh dari 'requested' atau 'approved'
+    const allowedFrom = action === "paid" ? ["requested", "approved"] : ["requested"];
     const { rowCount } = await pool.query(
       `UPDATE payouts SET status = $1, note = $2, decided_at = NOW(), decided_by = $3
-       WHERE id = $4 AND status = 'requested'`,
-      [next[action], note, String(session.userId ?? session.email ?? "admin"), id]);
+       WHERE id = $4 AND status = ANY($5::text[])`,
+      [next[action], note, String(session.userId ?? session.email ?? "admin"), id, allowedFrom]);
     if (rowCount === 0) {
       return NextResponse.json({ error: "Payout tidak ditemukan / sudah diputuskan" }, { status: 404 });
     }
+    await logAudit(session.userId, session.role, `payout.${action}`, "payout", id, { nextStatus: next[action], note }).catch(() => {});
     return NextResponse.json({ ok: true });
   } catch (error) {
     console.error("Admin payout decide error:", error);

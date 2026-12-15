@@ -43,23 +43,36 @@ export default function KasirPage() {
     setLoading(true);
     setError("");
     try {
-      const bRes = await fetch(`/api/owner/bookings?status=all`);
+      const [bRes, cRes, vRes] = await Promise.all([
+        fetch(`/api/owner/bookings?status=all`),
+        fetch("/api/owner/courts"),
+        fetch("/api/owner/venues"),
+      ]);
       const bData = await bRes.json();
       if (!bRes.ok) throw new Error(bData.error ?? "Gagal memuat booking");
+      const cData = await cRes.json().catch(() => ({}));
+      const vData = await vRes.json().catch(() => ({}));
       const rows: BookingRow[] = (bData.bookings ?? []).filter((b: BookingRow) => b.bookingDate === date);
       setBookings(rows);
-      // courts dari bookings + venues list
-      const vRes = await fetch("/api/owner/venues");
-      const vData = await vRes.json().catch(() => ({}));
+
+      const venueMap = new Map<string, string>();
+      for (const v of vData.venues ?? []) {
+        if (v.id) venueMap.set(v.id, v.name ?? "");
+      }
       const courtMap = new Map<string, CourtOpt>();
+      for (const c of cData.courts ?? []) {
+        if (c.id && c.isActive !== false) {
+          courtMap.set(c.id, {
+            id: c.id,
+            name: c.name ?? c.id,
+            venueId: c.venueId ?? "",
+            venueName: venueMap.get(c.venueId) ?? "",
+          });
+        }
+      }
       for (const b of bData.bookings ?? []) {
         if (b.courtId && !courtMap.has(b.courtId)) {
           courtMap.set(b.courtId, { id: b.courtId, name: b.courtName ?? b.courtId, venueId: b.venueId ?? "", venueName: b.venueName ?? "" });
-        }
-      }
-      if (courtMap.size === 0) {
-        for (const v of vData.venues ?? []) {
-          for (const c of v.courts ?? []) courtMap.set(c.id, { id: c.id, name: c.name, venueId: v.id, venueName: v.name });
         }
       }
       setCourts([...courtMap.values()]);
@@ -75,7 +88,7 @@ export default function KasirPage() {
   const occupied = useMemo(() => {
     const m = new Map<string, BookingRow>(); // courtId|HH -> booking
     for (const b of bookings) {
-      if (b.bookingStatus === "cancelled") continue;
+      if (["cancelled", "expired", "rejected"].includes(b.bookingStatus)) continue;
       const h = b.startTime.slice(0, 2);
       m.set(`${b.courtId}|${h}`, b);
     }
@@ -125,7 +138,9 @@ export default function KasirPage() {
     }
   }
 
-  const dpList = bookings.filter((b) => b.paymentStatus === "dp_paid" && b.bookingStatus !== "cancelled");
+  const dpList = bookings.filter(
+    (b) => b.paymentStatus === "dp_paid" && !["cancelled", "expired", "rejected"].includes(b.bookingStatus),
+  );
 
   return (
     <div className="space-y-5">

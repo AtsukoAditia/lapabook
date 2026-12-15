@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 import { cookies } from "next/headers";
 import { verifyToken, CUSTOMER_TOKEN_NAME } from "@/lib/auth/jwt";
+import { getDemoPickupGames } from "@/lib/demo-data";
 import { Pool } from "pg";
 
 const globalForPg = globalThis as unknown as { __pgPool?: Pool };
@@ -33,10 +34,16 @@ export async function GET(request: Request) {
     sql += " ORDER BY pg.scheduled_at ASC";
 
     const { rows } = await pool.query(sql, p);
+    if (rows.length === 0) {
+      let demo = getDemoPickupGames();
+      if (sport) demo = demo.filter((g) => g.sport_type === sport);
+      if (skillLevel) demo = demo.filter((g) => g.skill_level === skillLevel);
+      return NextResponse.json({ success: true, data: demo, isDemo: true });
+    }
     return NextResponse.json({ success: true, data: rows });
   } catch (error) {
     console.error("Pickup games GET error:", error);
-    return NextResponse.json({ error: "Gagal mengambil data pickup games" }, { status: 500 });
+    return NextResponse.json({ success: true, data: getDemoPickupGames(), isDemo: true });
   }
 }
 

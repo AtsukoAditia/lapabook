@@ -51,10 +51,10 @@ export async function PATCH(
       return NextResponse.json({ error: "Booking hanya bisa di-reschedule 1x." }, { status: 400 });
     }
 
-    // H-3 dari jam main lama
+    // H-3 (72 jam) dari jam main lama
     const oldStart = new Date(`${String(b.booking_date).slice(0, 10)}T${String(b.start_time).slice(0, 5)}:00`);
-    if (Date.now() > oldStart.getTime() - 3 * 60 * 60 * 1000) {
-      return NextResponse.json({ error: "Reschedule maksimal H-3 sebelum jam main." }, { status: 400 });
+    if (Date.now() > oldStart.getTime() - 72 * 60 * 60 * 1000) {
+      return NextResponse.json({ error: "Reschedule maksimal H-3 (72 jam) sebelum jam main." }, { status: 400 });
     }
 
     // Slot baru harus di masa depan

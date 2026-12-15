@@ -67,13 +67,14 @@ export default function AdminLoginPage() {
             <Zap aria-hidden={true} className="h-8 w-8 text-white" fill="currentColor" />
           </div>
           <h1 className="text-2xl font-black text-white">
-            Lapang<span className="text-emerald-400">in</span>
+            Lapa<span className="text-emerald-400">book</span>
           </h1>
           <p className="text-gray-400 mt-2">Admin Panel Login</p>
         </div>
 
         {/* Login Form */}
         <form
+          ref={formRef}
           onSubmit={handleSubmit}
           className="bg-white/5 backdrop-blur-xl rounded-2xl border border-white/10 p-8 shadow-2xl"
         >
@@ -157,12 +158,9 @@ export default function AdminLoginPage() {
 
         {/* Demo credentials */}
         <div className="mt-6 p-4 bg-white/5 backdrop-blur-sm rounded-xl border border-white/10">
-          <p className="text-xs text-gray-400 text-center mb-2">Demo Credentials:</p>
+          <p className="text-xs text-gray-400 text-center mb-2">Demo Admin Credentials:</p>
           <p className="text-xs text-gray-500 text-center font-mono">
             admin@lapabook.id / Admin123!@#
-          </p>
-          <p className="text-xs text-gray-600 text-center font-mono mt-1">
-            owner@lapabook.id / Owner123!@#
           </p>
         </div>
       </div>

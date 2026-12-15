@@ -1,6 +1,5 @@
 import { NextResponse } from "next/server";
-import { cookies } from "next/headers";
-import { verifyToken, OWNER_TOKEN_NAME } from "@/lib/auth/jwt";
+import { requireAdminMutation, requireOwnerOnly } from "@/lib/auth/guards";
 import { Pool } from "pg";
 
 const globalForPg = globalThis as unknown as { __pgPool?: Pool };
@@ -21,10 +20,9 @@ export async function GET(request: Request, { params }: { params: Promise<{ id: 
 
 export async function POST(request: Request, { params }: { params: Promise<{ id: string }> }) {
   try {
-    const cookieStore = await cookies();
-    const token = cookieStore.get(OWNER_TOKEN_NAME)?.value;
-    const session = token ? await verifyToken(token) : null;
-    if (!session || !["owner", "admin", "super_admin"].includes(session.role)) {
+    const admin = await requireAdminMutation();
+    const owner = !admin ? await requireOwnerOnly() : null;
+    if (!admin && !owner) {
       return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
     }
 
@@ -36,15 +34,16 @@ export async function POST(request: Request, { params }: { params: Promise<{ id:
     if (venue.rows.length === 0) {
       return NextResponse.json({ error: "Venue tidak ditemukan" }, { status: 404 });
     }
-    if (session.role === "owner" && venue.rows[0].owner_id !== session.userId) {
+    if (owner && venue.rows[0].owner_id !== owner.ownerId) {
       return NextResponse.json({ error: "Venue bukan milik Anda" }, { status: 403 });
     }
 
     const vid = crypto.randomUUID();
+    const actorId = admin?.userId ?? owner!.userId;
     const { rows } = await pool.query(
       `INSERT INTO venue_verifications (id, venue_id, requested_by, status)
        VALUES ($1,$2,$3,'pending') RETURNING *`,
-      [vid, id, session.userId]);
+      [vid, id, actorId]);
 
     return NextResponse.json({ success: true, data: rows[0] }, { status: 201 });
   } catch (error) {

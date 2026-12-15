@@ -14,7 +14,29 @@ const OWNER_API_ROUTES = ["/api/owner"];
 const CUSTOMER_ROUTES = ["/profile"];
 const CUSTOMER_API_ROUTES = ["/api/customer"];
 
-// staff TIDAK boleh mutasi route ini — hanya admin/super_admin
+const ADMIN_ROLES = new Set(["admin", "super_admin", "staff", "ops_admin", "superadmin"]);
+const OWNER_ROLES = new Set(["owner", "venue_staff"]);
+
+const STAFF_OWNER_BLOCKED_PAGES = [
+  "/dashboard/payouts",
+  "/dashboard/analytics",
+  "/dashboard/settings",
+  "/dashboard/staff",
+  "/dashboard/venues",
+  "/dashboard/iklan",
+  "/dashboard/turnamen",
+];
+
+const STAFF_OWNER_BLOCKED_APIS = [
+  "/api/owner/payouts",
+  "/api/owner/analytics",
+  "/api/owner/staff",
+  "/api/owner/stats",
+  "/api/owner/pricing",
+  "/api/owner/venues/rain-config",
+];
+
+// staff TIDAK boleh mutasi route ini — hanya admin/ops_admin/superadmin
 const STAFF_BLOCKED_MUTATIONS = [
   "/api/admin/payments",
   "/api/admin/venues",
@@ -23,6 +45,17 @@ const STAFF_BLOCKED_MUTATIONS = [
   "/api/admin/owners",
   "/api/admin/commission",
   "/api/admin/reviews",
+  "/api/admin/settings",
+  "/api/admin/cms",
+  "/api/admin/seo",
+];
+
+// ops_admin tidak boleh mutasi komisi, pengaturan global, CMS, SEO
+const OPS_ADMIN_BLOCKED_MUTATIONS = [
+  "/api/admin/commission",
+  "/api/admin/settings",
+  "/api/admin/cms",
+  "/api/admin/seo",
 ];
 
 const MUTATION_METHODS = ["POST", "PATCH", "PUT", "DELETE"];
@@ -31,20 +64,18 @@ function matchRoute(pathname: string, routes: string[]): boolean {
   return routes.some((r) => pathname === r || pathname.startsWith(r + "/"));
 }
 
-async function hasRole(token: string | undefined, role: string): Promise<boolean> {
-  if (!token) return false;
-  const session = await verifyToken(token);
-  if (!session?.role) return false;
-  if (role === "admin") {
-    return session.role === "admin" || session.role === "super_admin" || session.role === "staff";
-  }
-  return session.role === role;
-}
-
 async function getSessionRole(token: string | undefined) {
   if (!token) return null;
   const s = await verifyToken(token);
   return s?.role ?? null;
+}
+
+async function hasRole(token: string | undefined, role: string): Promise<boolean> {
+  const sessionRole = await getSessionRole(token);
+  if (!sessionRole) return false;
+  if (role === "admin") return ADMIN_ROLES.has(sessionRole);
+  if (role === "owner") return OWNER_ROLES.has(sessionRole);
+  return sessionRole === role;
 }
 
 export async function middleware(request: NextRequest) {
@@ -96,14 +127,17 @@ export async function middleware(request: NextRequest) {
       return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
     }
     // staff: read-only di route sensitif — mutasi = 403
-    if (
-      MUTATION_METHODS.includes(request.method) &&
-      matchRoute(pathname, STAFF_BLOCKED_MUTATIONS)
-    ) {
+    if (MUTATION_METHODS.includes(request.method)) {
       const role = await getSessionRole(token);
-      if (role === "staff") {
+      if (role === "staff" && matchRoute(pathname, STAFF_BLOCKED_MUTATIONS)) {
         return NextResponse.json(
           { error: "Staff tidak berhak melakukan mutasi pada resource ini" },
+          { status: 403 },
+        );
+      }
+      if (role === "ops_admin" && matchRoute(pathname, OPS_ADMIN_BLOCKED_MUTATIONS)) {
+        return NextResponse.json(
+          { error: "Hanya superadmin yang berhak melakukan mutasi pada resource ini" },
           { status: 403 },
         );
       }
@@ -111,23 +145,37 @@ export async function middleware(request: NextRequest) {
     return NextResponse.next();
   }
 
-  // Owner dashboard - require owner token
+  // Owner & venue_staff dashboard
   if (matchRoute(pathname, OWNER_ROUTES)) {
     if (pathname === "/dashboard/login" || pathname === "/dashboard/register") {
       return NextResponse.next();
     }
     const token = request.cookies.get(OWNER_TOKEN_NAME)?.value;
-    if (!(await hasRole(token, "owner"))) {
+    const role = await getSessionRole(token);
+    if (!role || !OWNER_ROLES.has(role)) {
       return NextResponse.redirect(new URL("/dashboard/login", request.url));
+    }
+    if (role === "venue_staff" && (pathname === "/dashboard" || matchRoute(pathname, STAFF_OWNER_BLOCKED_PAGES))) {
+      return NextResponse.redirect(new URL("/dashboard/kasir", request.url));
     }
     return NextResponse.next();
   }
 
-  // Owner API - require owner token
+  // Owner & venue_staff API
   if (matchRoute(pathname, OWNER_API_ROUTES)) {
     const token = request.cookies.get(OWNER_TOKEN_NAME)?.value;
-    if (!(await hasRole(token, "owner"))) {
+    const role = await getSessionRole(token);
+    if (!role || !OWNER_ROLES.has(role)) {
       return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
+    }
+    if (role === "venue_staff") {
+      const blockedByRoute = matchRoute(pathname, STAFF_OWNER_BLOCKED_APIS);
+      const blockedMutation =
+        MUTATION_METHODS.includes(request.method) &&
+        (matchRoute(pathname, ["/api/owner/venues", "/api/owner/courts"]));
+      if (blockedByRoute || blockedMutation) {
+        return NextResponse.json({ error: "Akses kasir tidak diizinkan pada resource ini" }, { status: 403 });
+      }
     }
     return NextResponse.next();
   }

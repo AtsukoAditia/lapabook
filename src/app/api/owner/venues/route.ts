@@ -1,6 +1,5 @@
 import { NextRequest, NextResponse } from "next/server";
-import { cookies } from "next/headers";
-import { verifyToken, OWNER_TOKEN_NAME } from "@/lib/auth/jwt";
+import { requireOwnerOnly, requireOwnerScope } from "@/lib/auth/guards";
 import { getDatabaseAdapter } from "@/lib/adapters";
 import { Pool } from "pg";
 
@@ -17,17 +16,17 @@ function slugify(text: string): string {
 
 export async function GET() {
   try {
-    const cookieStore = await cookies();
-    const token = cookieStore.get(OWNER_TOKEN_NAME)?.value;
-    if (!token) return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
-
-    const session = await verifyToken(token);
-    if (!session || session.role !== "owner" || !session.ownerId) {
+    const session = await requireOwnerScope();
+    if (!session) {
       return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
     }
 
     const adapter = getDatabaseAdapter();
-    const venues = await adapter.getVenuesByOwner(session.ownerId);
+    const allOwnerVenues = await adapter.getVenuesByOwner(session.ownerId);
+    const venues =
+      session.role === "venue_staff"
+        ? allOwnerVenues.filter((v) => session.venueIds.includes(v.id))
+        : allOwnerVenues;
     return NextResponse.json({ venues });
   } catch (error) {
     console.error("Owner venues GET error:", error);
@@ -37,12 +36,8 @@ export async function GET() {
 
 export async function POST(request: NextRequest) {
   try {
-    const cookieStore = await cookies();
-    const token = cookieStore.get(OWNER_TOKEN_NAME)?.value;
-    if (!token) return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
-
-    const session = await verifyToken(token);
-    if (!session || session.role !== "owner" || !session.ownerId) {
+    const session = await requireOwnerOnly();
+    if (!session) {
       return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
     }
 
@@ -92,12 +87,8 @@ export async function POST(request: NextRequest) {
 
 export async function PUT(request: NextRequest) {
   try {
-    const cookieStore = await cookies();
-    const token = cookieStore.get(OWNER_TOKEN_NAME)?.value;
-    if (!token) return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
-
-    const session = await verifyToken(token);
-    if (!session || session.role !== "owner" || !session.ownerId) {
+    const session = await requireOwnerOnly();
+    if (!session) {
       return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
     }
 
@@ -144,12 +135,8 @@ export async function PUT(request: NextRequest) {
 
 export async function DELETE(request: NextRequest) {
   try {
-    const cookieStore = await cookies();
-    const token = cookieStore.get(OWNER_TOKEN_NAME)?.value;
-    if (!token) return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
-
-    const session = await verifyToken(token);
-    if (!session || session.role !== "owner" || !session.ownerId) {
+    const session = await requireOwnerOnly();
+    if (!session) {
       return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
     }
 

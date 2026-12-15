@@ -1,7 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
 import { Pool } from "pg";
-import { cookies } from "next/headers";
-import { verifyToken, ADMIN_TOKEN_NAME } from "@/lib/auth/jwt";
+import { requireAdminMutation } from "@/lib/auth/guards";
 import { logAudit } from "@/lib/audit";
 
 const globalForPg = globalThis as unknown as { __pgPool?: Pool };
@@ -13,6 +12,9 @@ export async function PATCH(
   { params }: { params: Promise<{ id: string }> },
 ) {
   try {
+    const adminSession = await requireAdminMutation();
+    if (!adminSession) return NextResponse.json({ error: "Forbidden" }, { status: 403 });
+
     const { id } = await params;
     const { status } = await request.json() as { status?: string };
 
@@ -28,23 +30,14 @@ export async function PATCH(
       [id, status, status === "active"],
     );
 
-    // Audit trail: approve/reject venue
-    try {
-      const cookieStore = await cookies();
-      const adminSession = await verifyToken(cookieStore.get(ADMIN_TOKEN_NAME)?.value ?? "");
-      if (adminSession) {
-        await logAudit(
-          adminSession.userId,
-          adminSession.role,
-          "venue.approval",
-          "venue",
-          id,
-          { status },
-        );
-      }
-    } catch {
-      // best-effort
-    }
+    await logAudit(
+      adminSession.userId,
+      adminSession.role,
+      "venue.approval",
+      "venue",
+      id,
+      { status },
+    ).catch(() => {});
 
     return NextResponse.json({ success: true });
   } catch (error) {

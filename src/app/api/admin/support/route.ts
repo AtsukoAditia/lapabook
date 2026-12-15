@@ -1,23 +1,14 @@
 import { NextRequest, NextResponse } from "next/server";
 import { Pool } from "pg";
-import { cookies } from "next/headers";
-import { verifyToken, ADMIN_TOKEN_NAME } from "@/lib/auth/jwt";
+import { requireAdminMutation, requireAdminRole } from "@/lib/auth/guards";
 
 const globalForPg = globalThis as unknown as { __pgPool?: Pool };
 const pool = globalForPg.__pgPool ?? new Pool({ connectionString: process.env.DATABASE_URL });
 if (!globalForPg.__pgPool) globalForPg.__pgPool = pool;
 
-async function requireAdmin() {
-  const cookieStore = await cookies();
-  const token = cookieStore.get(ADMIN_TOKEN_NAME)?.value;
-  const session = token ? await verifyToken(token) : null;
-  if (!session || (session.role !== "admin" && session.role !== "super_admin" && session.role !== "staff")) return null;
-  return session;
-}
-
 export async function GET(request: NextRequest) {
   try {
-    if (!(await requireAdmin())) {
+    if (!(await requireAdminRole())) {
       return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
     }
 
@@ -72,9 +63,9 @@ export async function GET(request: NextRequest) {
 
 export async function POST(request: NextRequest) {
   try {
-    const session = await requireAdmin();
+    const session = await requireAdminMutation();
     if (!session) {
-      return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
+      return NextResponse.json({ error: "Forbidden" }, { status: 403 });
     }
 
     const { conversationId, message, action } = await request.json();

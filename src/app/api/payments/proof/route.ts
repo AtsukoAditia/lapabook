@@ -1,4 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
+import { cookies } from "next/headers";
+import { verifyToken, CUSTOMER_TOKEN_NAME } from "@/lib/auth/jwt";
 import { BookingService } from "@/lib/services/booking-service";
 import { getDatabaseAdapter } from "@/lib/adapters";
 import type { Booking } from "@/lib/types/domain";
@@ -19,7 +21,6 @@ export async function POST(request: NextRequest) {
 
     const body = await request.json();
     const bookingCode = sanitizeHTML(String(body.bookingCode || "")).slice(0, 20);
-    const bookingId = sanitizeHTML(String(body.bookingId || "")).slice(0, 50);
     const phone = String(body.phone || "").replace(/[^0-9+]/g, "").slice(0, 20);
     const proofUrl = sanitizeHTML(String(body.proofUrl || "")).slice(0, 2000);
     const isSettlement = body.isSettlement === true;
@@ -41,9 +42,28 @@ export async function POST(request: NextRequest) {
     const adapter = getDatabaseAdapter();
     const service = new BookingService(adapter);
 
+    const existing = await service.getBookingByCode(bookingCode);
+    if (!existing) {
+      return NextResponse.json({ error: "Booking tidak ditemukan." }, { status: 404 });
+    }
+
+    const cookieStore = await cookies();
+    const token = cookieStore.get(CUSTOMER_TOKEN_NAME)?.value;
+    const session = token ? await verifyToken(token) : null;
+    const sessionOwnsBooking = Boolean(
+      session?.role === "customer" && existing.userId && existing.userId === session.userId,
+    );
+
+    if (!sessionOwnsBooking && !phone) {
+      return NextResponse.json(
+        { error: "Verifikasi nomor telepon atau login pemilik booking diperlukan." },
+        { status: 403 },
+      );
+    }
+
     const booking = await service.submitPaymentProofByCode({
       bookingCode,
-      phone,
+      phone: sessionOwnsBooking ? undefined : phone,
       proofUrl,
       isSettlement,
     });

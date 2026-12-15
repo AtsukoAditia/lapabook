@@ -1,6 +1,6 @@
 import { NextResponse } from "next/server";
-import { cookies } from "next/headers";
-import { verifyToken, OWNER_TOKEN_NAME } from "@/lib/auth/jwt";
+import { requireAdminMutation, requireOwnerOnly } from "@/lib/auth/guards";
+import { getDatabaseAdapter } from "@/lib/adapters";
 import { Pool } from "pg";
 
 const globalForPg = globalThis as unknown as { __pgPool?: Pool };
@@ -21,14 +21,20 @@ export async function GET(request: Request, { params }: { params: Promise<{ id: 
 
 export async function POST(request: Request, { params }: { params: Promise<{ id: string }> }) {
   try {
-    const cookieStore = await cookies();
-    const token = cookieStore.get(OWNER_TOKEN_NAME)?.value;
-    const session = token ? await verifyToken(token) : null;
-    if (!session || !["owner", "admin", "super_admin"].includes(session.role)) {
+    const admin = await requireAdminMutation();
+    const owner = !admin ? await requireOwnerOnly() : null;
+    if (!admin && !owner) {
       return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
     }
 
     const { id } = await params;
+    if (owner) {
+      const venues = await getDatabaseAdapter().getVenuesByOwner(owner.ownerId);
+      if (!venues.some((v) => v.id === id)) {
+        return NextResponse.json({ error: "Venue bukan milik Anda" }, { status: 403 });
+      }
+    }
+
     const { name, cameraType, snapshotUrl, courtId, isPublic } = await request.json();
 
     if (!name) {

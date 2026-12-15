@@ -1,6 +1,8 @@
 import { NextRequest, NextResponse } from "next/server";
 import { requireOwnerScope } from "@/lib/auth/guards";
 import { getDatabaseAdapter } from "@/lib/adapters";
+import { hasBlockedSlotConflict, hasBookingConflict } from "@/lib/services/availability-service";
+import { calculateDynamicPrice } from "@/lib/services/pricing-service";
 import { z } from "zod";
 
 const walkInSchema = z.object({
@@ -11,6 +13,11 @@ const walkInSchema = z.object({
   customerName: z.string().min(1).max(100),
   paymentType: z.enum(["cash_full", "cash_dp"]),
 });
+
+function toMins(t: string): number {
+  const [h, m] = t.split(":").map(Number);
+  return h * 60 + m;
+}
 
 /**
  * POST /api/owner/walk-in — 1-Tap Walk-In Block (kasir, <=3 detik).
@@ -25,6 +32,11 @@ export async function POST(request: NextRequest) {
     return NextResponse.json({ error: parsed.error.issues[0]?.message ?? "Input tidak valid" }, { status: 400 });
   }
   const d = parsed.data;
+  const durationMinutes = toMins(d.endTime) - toMins(d.startTime);
+  if (durationMinutes <= 0 || durationMinutes % 30 !== 0) {
+    return NextResponse.json({ error: "Rentang jam tidak valid" }, { status: 400 });
+  }
+
   const adapter = getDatabaseAdapter();
 
   // Scope venue: owner bebas, staff hanya assignedVenueIds
@@ -38,24 +50,38 @@ export async function POST(request: NextRequest) {
     return NextResponse.json({ error: "Di luar venue tugas Anda" }, { status: 403 });
   }
 
-  // Cek tabrakan slot
-  const existing = await adapter.getBookingsByVenueIds([court.venueId]);
-  const clash = existing.some(
-    (b) => b.courtId === d.courtId && b.bookingDate === d.bookingDate &&
-      b.bookingStatus !== "cancelled" && d.startTime < b.endTime && b.startTime < d.endTime,
-  );
-  if (clash) return NextResponse.json({ error: "Slot sudah terisi" }, { status: 409 });
+  // Bersihkan booking waiting_payment kedaluwarsa & cek tabrakan aktif + blocked slots
+  await adapter.expireBookings().catch(() => {});
+  const [existingBookings, blockedSlots, pricingRules] = await Promise.all([
+    adapter.getBookingsByCourtAndDate(d.courtId, d.bookingDate),
+    adapter.getBlockedSlots(d.courtId, d.bookingDate),
+    adapter.getPricingRules(d.courtId).catch(() => []),
+  ]);
+  if (
+    hasBookingConflict(existingBookings, d.startTime, d.endTime) ||
+    hasBlockedSlotConflict(blockedSlots, d.startTime, d.endTime)
+  ) {
+    return NextResponse.json({ error: "Slot sudah terisi atau diblokir" }, { status: 409 });
+  }
 
-  const bookingCode = `WI-${Date.now().toString(36).toUpperCase()}`;
-  const paymentStatus = d.paymentType === "cash_full" ? "paid" : "dp_paid";
-  // Harga dari pricing rule venue bila ada (fallback 0)
-  let totalPrice = 0;
+  // Hitung tarif penuh sesuai dynamic pricing rule & basePrice lapangan
+  let totalPrice = Math.round((court.basePrice ?? 0) * (durationMinutes / 60));
   try {
-    const rules = await adapter.getPricingRules(d.courtId).catch(() => []);
-    const rule = (rules ?? [])[0];
-    if (rule) totalPrice = Number((rule as unknown as Record<string, unknown>).pricePerHour ?? (rule as unknown as Record<string, unknown>).price ?? 0);
-  } catch { /* fallback 0 */ }
-  if (d.paymentType === "cash_dp") totalPrice = Math.round(totalPrice / 2);
+    totalPrice = await calculateDynamicPrice(
+      {
+        durationMinutes,
+        basePrice: court.basePrice ?? 0,
+        pricingRules,
+        bookingDate: d.bookingDate,
+        startTime: d.startTime,
+        courtId: d.courtId,
+        adapter,
+      },
+      adapter,
+    );
+  } catch { /* fallback to basePrice calculation */ }
+
+  const paidType = d.paymentType === "cash_dp" ? "dp50" : "full";
   const booking = await adapter.createBooking({
     customerName: d.customerName,
     customerPhone: `walk-in:${session.userId}`,
@@ -66,10 +92,39 @@ export async function POST(request: NextRequest) {
     bookingDate: d.bookingDate,
     startTime: d.startTime,
     endTime: d.endTime,
-    durationMinutes: 60,
+    durationMinutes,
     totalPrice,
-    notes: `walk-in ${bookingCode} ${paymentStatus} oleh ${session.name}`,
-    downPaymentType: d.paymentType === "cash_dp" ? "dp50" : "full",
+    notes: `walk-in ${d.paymentType} oleh ${session.name}`,
+    downPaymentType: paidType,
   });
-  return NextResponse.json({ ok: true, bookingCode, id: booking.id }, { status: 201 });
+
+  // Langsung konfirmasi pembayaran tunai agar slot tidak kadaluarsa setelah 15 menit
+  const paidAmount = d.paymentType === "cash_dp" ? Math.ceil(totalPrice / 2) : totalPrice;
+  const confirmed = totalPrice > 0
+    ? await adapter.confirmPayment(booking.id, session.userId, paidAmount)
+    : await adapter.updateBookingStatus(booking.id, "confirmed", d.paymentType === "cash_dp" ? "dp_paid" : "paid");
+
+  await adapter.createAuditLog({
+    action: "booking_confirmed",
+    targetType: "booking",
+    targetId: booking.id,
+    actorType: "admin",
+    actorId: session.userId,
+    details: `Walk-in ${booking.bookingCode} (${d.paymentType}) oleh ${session.name}`,
+    previousValue: "waiting_payment",
+    newValue: confirmed.paymentStatus,
+  }).catch(() => {});
+
+  return NextResponse.json(
+    {
+      ok: true,
+      bookingCode: confirmed.bookingCode,
+      id: confirmed.id,
+      bookingStatus: confirmed.bookingStatus,
+      paymentStatus: confirmed.paymentStatus,
+      totalPrice: confirmed.totalPrice,
+      paidAmount: confirmed.paidAmount ?? paidAmount,
+    },
+    { status: 201 },
+  );
 }

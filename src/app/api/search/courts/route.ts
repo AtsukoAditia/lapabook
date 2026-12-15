@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
 import { getDatabaseAdapter } from "@/lib/adapters";
+import { ensurePromoTournamentTables, pool } from "@/lib/promo-tournament";
 
 export async function GET(request: NextRequest) {
   try {
@@ -33,9 +34,16 @@ export async function GET(request: NextRequest) {
     );
     const venueRatingMap = new Map(activeVenuesEarly.map((v, i) => [v.id, ratingEntries[i]]));
 
-    // Find sport by slug; optional — tanpa param list semua sport
+    // Find sport by slug (support common aliases like minisoccer -> mini-soccer)
+    const SPORT_SLUG_ALIASES: Record<string, string[]> = {
+      minisoccer: ["minisoccer", "mini-soccer"],
+      "mini-soccer": ["mini-soccer", "minisoccer"],
+      badminton: ["badminton", "bulu-tangkis"],
+      "bulu-tangkis": ["bulu-tangkis", "badminton"],
+    };
+    const candidateSlugs = SPORT_SLUG_ALIASES[sportSlug] || [sportSlug];
     const sport = sportSlug
-      ? sports.find((s) => s.slug === sportSlug && s.isActive)
+      ? sports.find((s) => candidateSlugs.includes(s.slug) && s.isActive)
       : null;
     if (sportSlug && !sport) {
       return NextResponse.json({ courts: [], total: 0, page, limit });
@@ -153,6 +161,32 @@ export async function GET(request: NextRequest) {
       });
     }
 
+    // Active promoted venue ads matching target region
+    const promotedByVenue = new Map<string, { headline: string; targetAreaName: string }>();
+    try {
+      await ensurePromoTournamentTables();
+      const { rows: adRows } = await pool.query(
+        `SELECT venue_id, target_area_id, target_area_name, headline
+         FROM venue_ads
+         WHERE status = 'active' AND CURRENT_DATE BETWEEN start_date AND end_date`
+      );
+      for (const ad of adRows as Array<{ venue_id: string; target_area_id: string | null; target_area_name: string; headline: string }>) {
+        const targetLower = ad.target_area_name.toLowerCase();
+        const matchesAll = targetLower === "semua daerah" || targetLower === "all";
+        const matchesAreaId = areaId && ad.target_area_id && ad.target_area_id === areaId;
+        const matchesQuery = search && targetLower.includes(search);
+        const matchesNoFilter = !areaId && !search;
+        if (matchesAll || matchesAreaId || matchesQuery || matchesNoFilter) {
+          promotedByVenue.set(ad.venue_id, {
+            headline: ad.headline,
+            targetAreaName: ad.target_area_name,
+          });
+        }
+      }
+    } catch {
+      // Non-blocking if ads table unavailable
+    }
+
     // Sort
     if (sort === "price_asc") {
       results.sort((a, b) => a.minPrice - b.minPrice);
@@ -166,9 +200,18 @@ export async function GET(request: NextRequest) {
       results.sort((a, b) => a.courtName.localeCompare(b.courtName));
     }
 
-    const total = results.length;
+    // Enrich promoted badge and pin promoted venues to top of search results
+    const enriched = results.map((r) => {
+      const ad = promotedByVenue.get(r.venueId);
+      return ad
+        ? { ...r, isPromoted: true, adHeadline: ad.headline, adTargetArea: ad.targetAreaName }
+        : { ...r, isPromoted: false };
+    });
+    enriched.sort((a, b) => Number(b.isPromoted) - Number(a.isPromoted));
+
+    const total = enriched.length;
     const offset = (page - 1) * limit;
-    const paged = results.slice(offset, offset + limit);
+    const paged = enriched.slice(offset, offset + limit);
 
     return NextResponse.json({
       courts: paged,

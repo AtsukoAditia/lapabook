@@ -1,20 +1,10 @@
 import { NextRequest, NextResponse } from "next/server";
-import { cookies } from "next/headers";
-import { verifyToken, ADMIN_TOKEN_NAME } from "@/lib/auth/jwt";
+import { requireAdminRole, requireSuperadmin } from "@/lib/auth/guards";
 import { readFile, writeFile, mkdir } from "fs/promises";
 import path from "path";
 import { getDatabaseAdapter } from "@/lib/adapters";
 
 const SETTINGS_FILE = path.join(process.cwd(), "data", "seo-settings.json");
-
-async function requireAdmin() {
-  const cookieStore = await cookies();
-  const token = cookieStore.get(ADMIN_TOKEN_NAME)?.value;
-  if (!token) return null;
-  const session = await verifyToken(token);
-  if (!session || !["admin", "super_admin"].includes(session.role)) return null;
-  return session;
-}
 
 async function readFallback(): Promise<Record<string, unknown>> {
   try {
@@ -27,7 +17,7 @@ async function readFallback(): Promise<Record<string, unknown>> {
 
 export async function GET() {
   try {
-    const session = await requireAdmin();
+    const session = await requireAdminRole();
     if (!session) return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
     // DB-first, fallback JSON file.
     try {
@@ -44,8 +34,8 @@ export async function GET() {
 
 export async function PUT(request: NextRequest) {
   try {
-    const session = await requireAdmin();
-    if (!session) return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
+    const session = await requireSuperadmin();
+    if (!session) return NextResponse.json({ error: "Hanya superadmin" }, { status: 403 });
     const settings = (await request.json()) as Record<string, unknown>;
     // Tulis DB; file JSON tetap ditulis sebagai fallback/seed.
     await getDatabaseAdapter().setSetting("seo_settings", settings);

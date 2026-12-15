@@ -1,7 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
-import { cookies } from "next/headers";
 import { PaymentService } from "@/lib/services/payment-service";
-import { verifyToken, ADMIN_TOKEN_NAME } from "@/lib/auth/jwt";
+import { requireAdminMutation } from "@/lib/auth/guards";
 import { logAudit } from "@/lib/audit";
 
 const paymentService = new PaymentService();
@@ -10,6 +9,11 @@ type RouteContext = { params: Promise<{ id: string }> };
 
 async function handlePaymentAction(request: NextRequest, { params }: RouteContext) {
   try {
+    const adminSession = await requireAdminMutation();
+    if (!adminSession) {
+      return NextResponse.json({ error: "Forbidden" }, { status: 403 });
+    }
+
     const { id } = await params;
     const body = await request.json();
     const { action } = body as { action?: string };
@@ -21,32 +25,25 @@ async function handlePaymentAction(request: NextRequest, { params }: RouteContex
       );
     }
 
+    const actor = adminSession.userId;
     const booking =
       action === "confirm"
-        ? await paymentService.confirmPayment(id, "admin")
+        ? await paymentService.confirmPayment(id, actor)
         : action === "reject"
-          ? await paymentService.rejectPayment(id, "admin")
+          ? await paymentService.rejectPayment(id, actor)
           : action === "refund-approve"
-            ? await paymentService.approveRefund(id, "admin")
-            : await paymentService.rejectRefund(id, "admin");
+            ? await paymentService.approveRefund(id, actor)
+            : await paymentService.rejectRefund(id, actor);
 
     // Audit trail: konfirmasi/penolakan pembayaran manual
-    try {
-      const cookieStore = await cookies();
-      const adminSession = await verifyToken(cookieStore.get(ADMIN_TOKEN_NAME)?.value ?? "");
-      if (adminSession) {
-        await logAudit(
-          adminSession.userId,
-          adminSession.role,
-          `payment.${action}`,
-          "booking",
-          id,
-          { bookingCode: booking.bookingCode },
-        );
-      }
-    } catch {
-      // best-effort
-    }
+    await logAudit(
+      adminSession.userId,
+      adminSession.role,
+      `payment.${action}`,
+      "booking",
+      id,
+      { bookingCode: booking.bookingCode },
+    ).catch(() => {});
 
     return NextResponse.json({ success: true, booking });
   } catch (error) {

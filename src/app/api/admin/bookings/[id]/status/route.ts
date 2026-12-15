@@ -1,7 +1,7 @@
 import { NextResponse, type NextRequest } from "next/server";
-import { cookies } from "next/headers";
 import { getDatabaseAdapter } from "@/lib/adapters";
-import { verifyToken, ADMIN_TOKEN_NAME } from "@/lib/auth/jwt";
+import { requireAdminMutation } from "@/lib/auth/guards";
+import { LoyaltyService } from "@/lib/services/loyalty-service";
 import { logAudit } from "@/lib/audit";
 import type { Booking } from "@/lib/types/domain";
 
@@ -17,13 +17,18 @@ const VALID_STATUSES: Booking["bookingStatus"][] = [
 ];
 
 // Statuses that trigger loyalty point earning
-const POINTS_EARNING_STATUSES: Booking["bookingStatus"][] = ["confirmed", "completed"];
+const POINTS_EARNING_STATUSES: Booking["bookingStatus"][] = ["confirmed", "completed", "paid"];
 
 export async function PATCH(
   request: NextRequest,
   { params }: { params: Promise<{ id: string }> },
 ) {
   try {
+    const adminSession = await requireAdminMutation();
+    if (!adminSession) {
+      return NextResponse.json({ error: "Forbidden" }, { status: 403 });
+    }
+
     const { id } = await params;
     const body = await request.json();
     const { status, paymentStatus } = body as { status?: string; paymentStatus?: string };
@@ -43,46 +48,31 @@ export async function PATCH(
     );
 
     // Audit trail: siapa mengubah status booking
-    try {
-      const cookieStore = await cookies();
-      const adminSession = await verifyToken(cookieStore.get(ADMIN_TOKEN_NAME)?.value ?? "");
-      if (adminSession) {
-        await logAudit(
-          adminSession.userId,
-          adminSession.role,
-          "booking.status_update",
-          "booking",
-          id,
-          { status, paymentStatus, bookingCode: booking.bookingCode },
-        );
-      }
-    } catch {
-      // best-effort
-    }
+    await logAudit(
+      adminSession.userId,
+      adminSession.role,
+      "booking.status_update",
+      "booking",
+      id,
+      { status, paymentStatus, bookingCode: booking.bookingCode },
+    ).catch(() => {});
 
-    // Add loyalty points when booking is confirmed or completed
-    if (POINTS_EARNING_STATUSES.includes(status as Booking["bookingStatus"])) {
+    // Add loyalty points idempotently when booking is confirmed/completed and paid
+    if (
+      POINTS_EARNING_STATUSES.includes(status as Booking["bookingStatus"]) &&
+      booking.paymentStatus === "paid"
+    ) {
       try {
-        // Find customer by email
-        const customerEmail = booking.customerEmail;
-        if (customerEmail) {
-          const customer = await adapter.getCustomerByEmail(customerEmail);
-          if (customer) {
-            // 1 point per Rp10.000 spent
-            const pointsEarned = Math.floor(booking.totalPrice / 10000);
-            if (pointsEarned > 0) {
-              await adapter.addLoyaltyPoints(
-                customer.id,
-                pointsEarned,
-                booking.id,
-                `Booking #${booking.bookingCode} - ${booking.sportId} at ${booking.venueId}`,
-                "earned",
-              );
-            }
-          }
+        let customerId = booking.userId;
+        if (!customerId && booking.customerEmail) {
+          const customer = await adapter.getCustomerByEmail(booking.customerEmail);
+          customerId = customer?.id;
+        }
+        if (customerId) {
+          const loyalty = new LoyaltyService(adapter);
+          await loyalty.awardBookingPoints(customerId, booking.id, booking.totalPrice, booking.bookingCode);
         }
       } catch (pointsError) {
-        // Don't fail the status update if points fail
         console.warn("Failed to add loyalty points:", pointsError);
       }
     }

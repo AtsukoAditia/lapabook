@@ -4,7 +4,6 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useState, useEffect } from "react";
 import {
-  Zap,
   Home,
   Calendar,
   User,
@@ -13,249 +12,285 @@ import {
   LayoutDashboard,
   LogOut,
   LogIn,
-  Sparkles,
   ChevronDown,
   Menu,
   X,
   Users,
+  Trophy,
 } from "lucide-react";
 
-type User = {
+type SessionUser = {
   role: string;
-  id: string;
+  userId?: string;
+  id?: string;
   name: string;
   email?: string;
   points?: number;
 };
 
+const ADMIN_ROLES = new Set(["admin", "super_admin", "staff", "ops_admin", "superadmin"]);
+
 export default function Navbar() {
   const pathname = usePathname();
   const [mobileOpen, setMobileOpen] = useState(false);
-  const [user, setUser] = useState<User | null>(null);
-  const [loading, setLoading] = useState(true);
+  const [user, setUser] = useState<SessionUser | null>(null);
+  const [loading, setLoading] = useState(false);
 
   useEffect(() => {
-    fetch("/api/auth/session")
+    const ctx = pathname.startsWith("/dashboard") ? "?context=owner" : "";
+    fetch(`/api/auth/session${ctx}`)
       .then((r) => r.json())
       .then((data) => {
-        if (data.user) setUser(data.user);
+        setUser(data.user || null);
       })
       .catch(() => {})
       .finally(() => setLoading(false));
   }, [pathname]);
 
   const handleLogout = async () => {
-    const endpoint = user?.role === "admin"
+    const endpoint = user && ADMIN_ROLES.has(user.role)
       ? "/api/auth/admin/logout"
-      : user?.role === "owner"
-      ? "/api/auth/owner/logout"
-      : "/api/auth/customer/logout";
+      : user?.role === "owner" || user?.role === "venue_staff"
+        ? "/api/auth/owner/logout"
+        : "/api/auth/customer/logout";
     await fetch(endpoint, { method: "POST" });
     setUser(null);
     window.location.href = "/";
   };
 
-  const isAdminPage = pathname.startsWith("/admin");
+  if (pathname.startsWith("/admin")) return null;
 
-  if (isAdminPage) return null;
+  const isAdmin = Boolean(user && ADMIN_ROLES.has(user.role));
+  const isOwner = user?.role === "owner";
+  const isStaff = user?.role === "venue_staff";
 
   return (
-    <nav className="sticky top-0 z-50 bg-white/95 backdrop-blur-md border-b border-gray-100 shadow-sm">
-      <div className="max-w-7xl mx-auto px-4 sm:px-6">
-        <div className="flex items-center justify-between h-16">
-          {/* Logo */}
-          <Link href="/" className="flex items-center gap-2 group">
-            <div className="w-9 h-9 bg-accent-primary rounded-xl flex items-center justify-center shadow-md group-hover:shadow-lg transition-shadow">
-              <Zap className="h-5 w-5 text-accent-emerald" aria-hidden="true" />
-            </div>
-            <span className="text-xl font-black text-accent-primary tracking-tight">
-              Lapa<span className="text-accent-emerald">book</span>
-            </span>
-          </Link>
+    <header className="nav sticky top-0 z-50 h-[72px] border-b border-slate-200 bg-white">
+      <a
+        href="#main-content"
+        aria-label="Skip ke konten utama"
+        className="skip-link"
+      >
+        Lewati ke konten utama
+      </a>
+      <div className="wrap flex h-full items-center justify-between">
 
-          {/* Desktop Nav */}
-          <div className="hidden md:flex items-center gap-1">
-            <NavLink href="/" active={pathname === "/"}>
-              <Home className="h-4 w-4" aria-hidden="true" /> Beranda
-            </NavLink>
-            <NavLink href="/booking/futsal" active={pathname.startsWith("/booking")}>
-              <Calendar className="h-4 w-4" aria-hidden="true" /> Booking
-            </NavLink>
-            <NavLink href="/mabar" active={pathname.startsWith("/mabar")}>
-              <Users className="h-4 w-4" aria-hidden="true" /> Mabar
-            </NavLink>
-          </div>
+        {/* Brand */}
+        <Link href="/" className="inline-flex min-h-[44px] items-center gap-2.5">
+          <svg
+            width="36"
+            height="36"
+            viewBox="0 0 36 36"
+            fill="none"
+            aria-hidden="true"
+            className="h-9 w-9 shrink-0"
+          >
+            <rect width="36" height="36" rx="8" fill="#0f172a" />
+            <path
+              d="M20 8L11 19h7l-2 9 9-11h-7l2-9z"
+              stroke="#10b981"
+              strokeWidth="2"
+              strokeLinecap="round"
+              strokeLinejoin="round"
+            />
+          </svg>
+          <span className="text-xl font-black tracking-tight text-accent-primary">
+            Lapabook
+          </span>
+        </Link>
 
-          {/* Right side */}
-          <div className="hidden md:flex items-center gap-3">
-            {loading ? (
-              <div className="w-20 h-9 bg-gray-100 rounded-lg animate-pulse" />
-            ) : user ? (
-              <div className="flex items-center gap-3">
-                {user.role === "customer" && user.points !== undefined && (
-                  <Link
-                    href="/profile"
-                    className="flex items-center gap-1.5 px-3 py-1.5 bg-amber-50 border border-accent-amber/40 rounded-full text-sm font-semibold text-accent-primary hover:bg-amber-100 transition-colors"
+        {/* Desktop Nav */}
+        <nav aria-label="Navigasi desktop" className="hidden items-center gap-1 md:flex">
+          <NavLink href="/" active={pathname === "/"}>
+            <Home className="h-4 w-4" aria-hidden="true" /> Beranda
+          </NavLink>
+          <NavLink href="/cari" active={pathname.startsWith("/cari") || pathname.startsWith("/booking")}>
+            <Calendar className="h-4 w-4" aria-hidden="true" /> Lapangan
+          </NavLink>
+          <NavLink href="/mabar" active={pathname.startsWith("/mabar")}>
+            <Users className="h-4 w-4" aria-hidden="true" /> Mabar
+          </NavLink>
+          <NavLink href="/turnamen" active={pathname.startsWith("/turnamen")}>
+            <Trophy className="h-4 w-4" aria-hidden="true" /> Turnamen
+          </NavLink>
+        </nav>
+
+        {/* Right side */}
+        <div className="hidden items-center gap-3 md:flex">
+          {loading ? (
+            <div className="h-11 w-28 rounded-lg bg-slate-100" />
+          ) : user ? (
+            <div className="flex items-center gap-3">
+              {user.role === "customer" && user.points !== undefined && (
+                <Link
+                  href="/profile"
+                  className="inline-flex min-h-[44px] items-center gap-1.5 rounded-lg border border-amber-300 bg-amber-50 px-3 text-sm font-semibold text-slate-900 hover:bg-amber-100 transition-colors"
+                >
+                  <Star className="h-4 w-4 fill-amber-500 text-amber-600" aria-hidden="true" />
+                  {user.points.toLocaleString("id-ID")} Poin
+                </Link>
+              )}
+              <div className="relative group">
+                <button
+                  type="button"
+                  aria-haspopup="menu"
+                  className="inline-flex min-h-[44px] items-center gap-2 rounded-lg border border-slate-200 bg-white px-3 text-sm font-semibold text-slate-800 hover:bg-slate-50 transition-colors cursor-pointer"
+                >
+                  <span className="flex h-7 w-7 items-center justify-center rounded-full bg-slate-100 text-xs font-bold text-accent-primary">
+                    {user.name.charAt(0).toUpperCase()}
+                  </span>
+                  <span>{user.name}</span>
+                  <ChevronDown className="h-4 w-4 text-slate-600" aria-hidden="true" />
+                </button>
+                <div
+                  role="menu"
+                  className="invisible absolute right-0 top-full mt-1 w-52 rounded-lg border border-slate-200 bg-white py-2 opacity-0 shadow-lg transition-all duration-150 group-hover:visible group-hover:opacity-100 group-focus-within:visible group-focus-within:opacity-100"
+                >
+                  {user.role === "customer" && (
+                    <>
+                      <Link href="/profile" role="menuitem" className="flex items-center gap-2 px-4 py-2 text-sm text-slate-700 hover:bg-slate-50">
+                        <User className="h-4 w-4" aria-hidden="true" /> Profil saya
+                      </Link>
+                      <Link href="/profile/bookings" role="menuitem" className="flex items-center gap-2 px-4 py-2 text-sm text-slate-700 hover:bg-slate-50">
+                        <ClipboardList className="h-4 w-4" aria-hidden="true" /> Booking saya
+                      </Link>
+                      <Link href="/profile/mabar" role="menuitem" className="flex items-center gap-2 px-4 py-2 text-sm text-slate-700 hover:bg-slate-50">
+                        <Users className="h-4 w-4" aria-hidden="true" /> Mabar saya
+                      </Link>
+                    </>
+                  )}
+                  {isAdmin && (
+                    <Link href="/admin" role="menuitem" className="flex items-center gap-2 px-4 py-2 text-sm text-slate-700 hover:bg-slate-50">
+                      <LayoutDashboard className="h-4 w-4" aria-hidden="true" /> Dashboard admin
+                    </Link>
+                  )}
+                  {isOwner && (
+                    <Link href="/dashboard" role="menuitem" className="flex items-center gap-2 px-4 py-2 text-sm text-slate-700 hover:bg-slate-50">
+                      <LayoutDashboard className="h-4 w-4" aria-hidden="true" /> Dashboard owner
+                    </Link>
+                  )}
+                  {isStaff && (
+                    <Link href="/dashboard/kasir" role="menuitem" className="flex items-center gap-2 px-4 py-2 text-sm text-slate-700 hover:bg-slate-50">
+                      <LayoutDashboard className="h-4 w-4" aria-hidden="true" /> Kasir lapangan
+                    </Link>
+                  )}
+                  <hr className="my-1 border-slate-100" />
+                  <button
+                    type="button"
+                    role="menuitem"
+                    onClick={handleLogout}
+                    className="flex w-full cursor-pointer items-center gap-2 px-4 py-2 text-left text-sm font-medium text-red-700 hover:bg-red-50"
                   >
-                    <Star className="h-4 w-4 fill-accent-amber text-accent-amber" aria-hidden="true" />
-                    {user.points.toLocaleString()} Poin
-                  </Link>
-                )}
-                <div className="relative group">
-                  <button className="flex items-center gap-2 px-3 py-2 rounded-lg hover:bg-gray-50 transition-colors">
-                    <div className="w-8 h-8 bg-slate-100 rounded-full flex items-center justify-center">
-                      <span className="text-accent-primary font-bold text-sm">
-                        {user.name.charAt(0).toUpperCase()}
-                      </span>
-                    </div>
-                    <span className="text-sm font-medium text-gray-700">{user.name}</span>
-                    <ChevronDown className="w-4 h-4 text-gray-400" aria-hidden="true" />
+                    <LogOut className="h-4 w-4" aria-hidden="true" /> Keluar akun
                   </button>
-                  {/* Dropdown */}
-                  <div className="absolute right-0 top-full mt-1 w-48 bg-white rounded-xl shadow-lg border border-gray-100 py-2 opacity-0 invisible group-hover:opacity-100 group-hover:visible transition-all duration-200">
-                    {user.role === "customer" && (
-                      <>
-                        <Link href="/profile" className="flex items-center gap-2 px-4 py-2 text-sm text-gray-700 hover:bg-gray-50">
-                          <User className="h-4 w-4" aria-hidden="true" /> Profil Saya
-                        </Link>
-                        <Link href="/profile" className="flex items-center gap-2 px-4 py-2 text-sm text-gray-700 hover:bg-gray-50">
-                          <Star className="h-4 w-4" aria-hidden="true" /> Riwayat Poin
-                        </Link>
-                        <Link href="/profile/bookings" className="flex items-center gap-2 px-4 py-2 text-sm text-gray-700 hover:bg-gray-50">
-                          <ClipboardList className="h-4 w-4" aria-hidden="true" /> Booking Saya
-                        </Link>
-                        <Link href="/profile/mabar" className="flex items-center gap-2 px-4 py-2 text-sm text-gray-700 hover:bg-gray-50">
-                          <Users className="h-4 w-4" aria-hidden="true" /> Mabar Saya
-                        </Link>
-                      </>
-                    )}
-                    {user.role === "admin" && (
-                      <Link href="/admin" className="flex items-center gap-2 px-4 py-2 text-sm text-gray-700 hover:bg-gray-50">
-                        <LayoutDashboard className="h-4 w-4" aria-hidden="true" /> Dashboard Admin
-                      </Link>
-                    )}
-                    {user.role === "owner" && (
-                      <Link href="/dashboard" className="flex items-center gap-2 px-4 py-2 text-sm text-gray-700 hover:bg-gray-50">
-                        <LayoutDashboard className="h-4 w-4" aria-hidden="true" /> Dashboard Owner
-                      </Link>
-                    )}
-                    <hr className="my-1 border-gray-100" />
-                    <button
-                      onClick={handleLogout}
-                      className="w-full flex items-center gap-2 text-left px-4 py-2 text-sm text-red-600 hover:bg-red-50 cursor-pointer"
-                    >
-                      <LogOut className="h-4 w-4" aria-hidden="true" /> Keluar
-                    </button>
-                  </div>
                 </div>
               </div>
-            ) : (
-              <div className="flex items-center gap-2">
-                <Link
-                  href="/login"
-                  className="px-4 py-2 text-sm font-medium text-gray-700 hover:text-accent-primary transition-colors"
-                >
-                  Masuk
-                </Link>
-                <Link
-                  href="/register"
-                  className="px-4 py-2 text-sm font-semibold text-white bg-accent-primary hover:bg-slate-800 rounded-lg transition-colors shadow-sm"
-                >
-                  Daftar
-                </Link>
-              </div>
-            )}
-          </div>
-
-          {/* Mobile menu button */}
-          <button
-            className="md:hidden p-2 rounded-lg hover:bg-gray-100 transition-colors"
-            onClick={() => setMobileOpen(!mobileOpen)}
-            aria-label={mobileOpen ? "Tutup menu" : "Buka menu"}
-          >
-            {mobileOpen ? (
-              <X className="w-6 h-6" aria-hidden="true" />
-            ) : (
-              <Menu className="w-6 h-6" aria-hidden="true" />
-            )}
-          </button>
+            </div>
+          ) : (
+            <div className="flex items-center gap-2">
+              <Link
+                href="/login"
+                className="inline-flex min-h-[44px] items-center px-3 text-sm font-semibold text-slate-700 hover:text-accent-primary transition-colors"
+              >
+                Masuk akun
+              </Link>
+              <Link
+                href="/booking"
+                className="inline-flex min-h-[44px] items-center justify-center rounded-lg bg-accent-emerald px-5 text-sm font-bold text-slate-950 transition-colors hover:bg-emerald-400"
+              >
+                Booking sekarang
+              </Link>
+            </div>
+          )}
         </div>
+
+        {/* Mobile menu button */}
+        <button
+          type="button"
+          className="nav__toggle inline-flex min-h-[44px] min-w-[44px] cursor-pointer items-center justify-center rounded-lg border border-slate-300 bg-white text-slate-900 hover:bg-slate-50 md:hidden"
+          onClick={() => setMobileOpen((prev) => !prev)}
+          aria-expanded={mobileOpen}
+          aria-label={mobileOpen ? "Tutup menu navigasi" : "Buka menu navigasi"}
+        >
+          {mobileOpen ? <X className="h-5 w-5" aria-hidden="true" /> : <Menu className="h-5 w-5" aria-hidden="true" />}
+        </button>
       </div>
 
       {/* Mobile menu */}
       {mobileOpen && (
-        <div className="md:hidden bg-white border-t border-gray-100 shadow-lg">
-          <div className="px-4 py-3 space-y-1">
+        <div className="border-b border-slate-200 bg-white shadow-lg md:hidden">
+          <div className="wrap space-y-1 py-4">
             <MobileNavLink href="/" onClick={() => setMobileOpen(false)}>
               <Home className="h-4 w-4" aria-hidden="true" /> Beranda
             </MobileNavLink>
-            <MobileNavLink href="/booking/futsal" onClick={() => setMobileOpen(false)}>
-              <Calendar className="h-4 w-4" aria-hidden="true" /> Booking Lapangan
+            <MobileNavLink href="/cari" onClick={() => setMobileOpen(false)}>
+              <Calendar className="h-4 w-4" aria-hidden="true" /> Lapangan
             </MobileNavLink>
             <MobileNavLink href="/mabar" onClick={() => setMobileOpen(false)}>
               <Users className="h-4 w-4" aria-hidden="true" /> Mabar
             </MobileNavLink>
+            <MobileNavLink href="/turnamen" onClick={() => setMobileOpen(false)}>
+              <Trophy className="h-4 w-4" aria-hidden="true" /> Turnamen
+            </MobileNavLink>
 
             {user ? (
               <>
-                <hr className="my-2 border-gray-100" />
-                {user.role === "customer" && user.points !== undefined && (
-                  <div className="flex items-center gap-2 px-3 py-2 bg-amber-50 border border-accent-amber/40 rounded-lg">
-                    <Star className="h-4 w-4 fill-accent-amber text-accent-amber" aria-hidden="true" />
-                    <span className="text-sm font-semibold text-accent-primary">
-                      {user.points.toLocaleString()} Poin
-                    </span>
-                  </div>
-                )}
+                <hr className="my-2 border-slate-200" />
                 {user.role === "customer" && (
                   <>
                     <MobileNavLink href="/profile" onClick={() => setMobileOpen(false)}>
-                      <User className="h-4 w-4" aria-hidden="true" /> Profil Saya
+                      <User className="h-4 w-4" aria-hidden="true" /> Profil saya
                     </MobileNavLink>
                     <MobileNavLink href="/profile/bookings" onClick={() => setMobileOpen(false)}>
-                      <ClipboardList className="h-4 w-4" aria-hidden="true" /> Booking Saya
+                      <ClipboardList className="h-4 w-4" aria-hidden="true" /> Booking saya
                     </MobileNavLink>
                     <MobileNavLink href="/profile/mabar" onClick={() => setMobileOpen(false)}>
-                      <Users className="h-4 w-4" aria-hidden="true" /> Mabar Saya
+                      <Users className="h-4 w-4" aria-hidden="true" /> Mabar saya
                     </MobileNavLink>
                   </>
                 )}
-                {user.role === "admin" && (
+                {isAdmin && (
                   <MobileNavLink href="/admin" onClick={() => setMobileOpen(false)}>
-                    <LayoutDashboard className="h-4 w-4" aria-hidden="true" /> Dashboard Admin
+                    <LayoutDashboard className="h-4 w-4" aria-hidden="true" /> Dashboard admin
                   </MobileNavLink>
                 )}
-                {user.role === "owner" && (
+                {isOwner && (
                   <MobileNavLink href="/dashboard" onClick={() => setMobileOpen(false)}>
-                    <LayoutDashboard className="h-4 w-4" aria-hidden="true" /> Dashboard Owner
+                    <LayoutDashboard className="h-4 w-4" aria-hidden="true" /> Dashboard owner
+                  </MobileNavLink>
+                )}
+                {isStaff && (
+                  <MobileNavLink href="/dashboard/kasir" onClick={() => setMobileOpen(false)}>
+                    <LayoutDashboard className="h-4 w-4" aria-hidden="true" /> Kasir lapangan
                   </MobileNavLink>
                 )}
                 <button
+                  type="button"
                   onClick={() => { handleLogout(); setMobileOpen(false); }}
-                  className="w-full flex items-center gap-2 text-left px-3 py-2.5 text-sm font-medium text-red-600 hover:bg-red-50 rounded-lg"
+                  className="flex min-h-[44px] w-full cursor-pointer items-center gap-2 rounded-lg px-3 text-left text-sm font-semibold text-red-700 hover:bg-red-50"
                 >
-                  <LogOut className="h-4 w-4" aria-hidden="true" /> Keluar
+                  <LogOut className="h-4 w-4" aria-hidden="true" /> Keluar akun
                 </button>
               </>
             ) : (
               <>
-                <hr className="my-2 border-gray-100" />
+                <hr className="my-2 border-slate-200" />
                 <MobileNavLink href="/login" onClick={() => setMobileOpen(false)}>
-                  <LogIn className="h-4 w-4" aria-hidden="true" /> Masuk
+                  <LogIn className="h-4 w-4" aria-hidden="true" /> Masuk akun
                 </MobileNavLink>
                 <Link
-                  href="/register"
+                  href="/booking"
                   onClick={() => setMobileOpen(false)}
-                  className="flex items-center justify-center gap-2 w-full text-center px-4 py-2.5 text-sm font-semibold text-white bg-accent-primary hover:bg-slate-800 rounded-lg mt-2"
+                  className="mt-2 flex min-h-[44px] w-full items-center justify-center rounded-lg bg-accent-emerald px-5 text-sm font-bold text-slate-950 hover:bg-emerald-400"
                 >
-                  <Sparkles className="h-4 w-4" aria-hidden="true" /> Daftar Sekarang
+                  Booking sekarang
                 </Link>
               </>
             )}
           </div>
         </div>
       )}
-    </nav>
+    </header>
   );
 }
 
@@ -263,10 +298,11 @@ function NavLink({ href, active, children }: { href: string; active: boolean; ch
   return (
     <Link
       href={href}
-      className={`flex items-center gap-1.5 px-3 py-2 rounded-lg text-sm font-medium transition-colors ${
+      aria-current={active ? "page" : undefined}
+      className={`inline-flex min-h-[44px] items-center gap-1.5 rounded-lg px-3 text-sm font-semibold transition-colors ${
         active
           ? "bg-slate-100 text-accent-primary"
-          : "text-gray-600 hover:text-gray-900 hover:bg-gray-50"
+          : "text-slate-700 hover:bg-slate-50 hover:text-accent-primary"
       }`}
     >
       {children}
@@ -279,7 +315,7 @@ function MobileNavLink({ href, onClick, children }: { href: string; onClick: () 
     <Link
       href={href}
       onClick={onClick}
-      className="flex items-center gap-2 px-3 py-2.5 text-sm font-medium text-gray-700 hover:bg-gray-50 rounded-lg"
+      className="flex min-h-[44px] items-center gap-2 rounded-lg px-3 text-sm font-semibold text-slate-700 hover:bg-slate-50"
     >
       {children}
     </Link>

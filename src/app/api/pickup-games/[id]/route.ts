@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 import { cookies } from "next/headers";
 import { verifyToken, CUSTOMER_TOKEN_NAME } from "@/lib/auth/jwt";
+import { getDemoPickupGames } from "@/lib/demo-data";
 import { Pool } from "pg";
 
 const globalForPg = globalThis as unknown as { __pgPool?: Pool };
@@ -10,6 +11,11 @@ if (!globalForPg.__pgPool) globalForPg.__pgPool = pool;
 export async function GET(request: Request, { params }: { params: Promise<{ id: string }> }) {
   try {
     const { id } = await params;
+    const demoMatch = getDemoPickupGames().find((g) => g.id === id);
+    if (demoMatch) {
+      return NextResponse.json({ success: true, data: demoMatch });
+    }
+
     const { rows } = await pool.query(
       `SELECT pg.*, v.name as venue_name, c.name as court_name, cu.name as host_name
        FROM pickup_games pg

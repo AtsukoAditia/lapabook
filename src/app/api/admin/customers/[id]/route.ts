@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
 import { Pool } from "pg";
+import { requireAdminMutation } from "@/lib/auth/guards";
 import { logAudit } from "@/lib/audit";
 
 const globalForPg = globalThis as unknown as { __pgPool?: Pool };
@@ -11,6 +12,9 @@ export async function PATCH(
   { params }: { params: Promise<{ id: string }> }
 ) {
   try {
+    const session = await requireAdminMutation();
+    if (!session) return NextResponse.json({ error: "Forbidden" }, { status: 403 });
+
     const { id } = await params;
     const body = await req.json();
     const action = body.action as string;
@@ -29,7 +33,7 @@ export async function PATCH(
       return NextResponse.json({ error: "Customer tidak ditemukan" }, { status: 404 });
     }
 
-    await logAudit("admin", "admin", `customer_${action}`, "customers", id, {
+    await logAudit(session.userId, session.role, `customer_${action}`, "customers", id, {
       customer_name: rows[0].name,
       is_active: isActive,
     });

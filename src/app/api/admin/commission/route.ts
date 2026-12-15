@@ -36,7 +36,6 @@ export async function PATCH(request: Request) {
 
     if (!venueId) return NextResponse.json({ error: "venueId wajib" }, { status: 400 });
 
-    const adapter = getDatabaseAdapter();
     const config: Record<string, unknown> = {};
     if (commissionRate !== undefined) config.commission_rate = commissionRate;
     if (platformFeeType !== undefined) config.platform_fee_type = platformFeeType;

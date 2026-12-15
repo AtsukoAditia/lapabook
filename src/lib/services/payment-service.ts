@@ -1,5 +1,6 @@
 import { getDatabaseAdapter } from "@/lib/adapters";
 import type { Booking, PaymentMethod } from "@/lib/types/domain";
+import { LoyaltyService } from "./loyalty-service";
 import { recordWhatsAppConfirmLink, sendPaymentConfirmation, sendBookingRejection, sendRefundUpdate } from "./notification-service";
 
 // ponvian: midtrans-client has no types, any is unavoidable
@@ -141,13 +142,34 @@ export class PaymentService {
     const status = notification.transaction_status;
     const fraudStatus = notification.fraud_status;
 
-    // Map Midtrans status to booking status
-    if (status === "capture" && fraudStatus === "accept") {
-      // Payment successful
-      return this.adapter.updateBookingStatus(booking.id, "paid", "paid");
-    }
-    if (status === "settlement") {
-      return this.adapter.updateBookingStatus(booking.id, "paid", "paid");
+    // Map Midtrans status to booking status (idempotent bila sudah lunas)
+    if ((status === "capture" && fraudStatus === "accept") || status === "settlement") {
+      if (booking.paymentStatus === "paid" && booking.bookingStatus === "confirmed") {
+        return booking;
+      }
+      const remaining = Math.max(0, booking.totalPrice - (booking.paidAmount ?? 0));
+      const updated = remaining > 0
+        ? await this.adapter.confirmPayment(booking.id, "midtrans", remaining)
+        : await this.adapter.updateBookingStatus(booking.id, "confirmed", "paid");
+
+      await this.adapter.createAuditLog({
+        action: "payment_confirmed",
+        targetType: "booking",
+        targetId: booking.id,
+        actorType: "system",
+        actorId: "midtrans",
+        details: `Midtrans ${status} for booking ${booking.bookingCode}`,
+        previousValue: booking.paymentStatus,
+        newValue: updated.paymentStatus,
+      }).catch(() => {});
+
+      if (updated.userId && updated.paymentStatus === "paid") {
+        const loyalty = new LoyaltyService(this.adapter);
+        await loyalty.awardBookingPoints(updated.userId, updated.id, updated.totalPrice, updated.bookingCode).catch(() => {});
+      }
+      void recordWhatsAppConfirmLink(updated, updated.venueId);
+      try { await sendPaymentConfirmation(updated); } catch { /* non-blocking */ }
+      return updated;
     }
     if (status === "deny" || status === "cancel" || status === "expire") {
       return this.adapter.updateBookingStatus(booking.id, "rejected", "rejected");
@@ -223,6 +245,12 @@ export class PaymentService {
       previousValue: booking.paymentStatus,
       newValue: "paid",
     });
+
+    // Award loyalty points only when fully paid & linked to customer (idempotent)
+    if (updated.userId && updated.paymentStatus === "paid") {
+      const loyalty = new LoyaltyService(this.adapter);
+      await loyalty.awardBookingPoints(updated.userId, updated.id, updated.totalPrice, updated.bookingCode).catch(() => {});
+    }
 
     // Fire-and-forget: WA confirm link row in notification_logs.
     void recordWhatsAppConfirmLink(updated, updated.venueId);

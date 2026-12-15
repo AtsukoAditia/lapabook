@@ -66,7 +66,7 @@ export default function InstallPrompt() {
   if (isInstalled || !showInstall) return null;
 
   return (
-    <div className="fixed bottom-4 left-4 right-4 z-50 md:left-auto md:right-6 md:bottom-6 md:max-w-sm">
+    <div className="fixed inset-x-3 bottom-[72px] z-50 md:inset-x-auto md:right-6 md:bottom-6 md:w-full md:max-w-sm">
       <div className="rounded-xl border border-slate-200 bg-white p-4 shadow-lg">
         <div className="flex items-start gap-3">
           <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg bg-slate-900 text-white">
@@ -76,6 +76,7 @@ export default function InstallPrompt() {
               viewBox="0 0 24 24"
               stroke="currentColor"
               strokeWidth={2}
+              aria-hidden="true"
             >
               <path
                 strokeLinecap="round"
@@ -88,28 +89,31 @@ export default function InstallPrompt() {
             <p className="text-sm font-semibold text-slate-900">
               Install Lapabook
             </p>
-            <p className="mt-0.5 text-xs text-slate-500">
-              Akses lebih cepat dari layar utama. Tidak perlu buka browser.
+            <p className="mt-0.5 text-xs text-slate-600">
+              Akses cepat dari layar utama tanpa membuka browser.
             </p>
-            <div className="mt-3 flex gap-2">
+            <div className="mt-3 flex flex-wrap gap-2">
               <button
+                type="button"
                 onClick={handleInstall}
-                className="inline-flex items-center rounded-lg bg-slate-900 px-3 py-1.5 text-xs font-medium text-white hover:bg-slate-700 transition-colors"
+                className="inline-flex min-h-[44px] items-center rounded-lg bg-slate-900 px-4 text-xs font-semibold text-white hover:bg-slate-800 transition-colors cursor-pointer"
               >
-                Install
+                Pasang aplikasi
               </button>
               <button
+                type="button"
                 onClick={handleDismiss}
-                className="inline-flex items-center rounded-lg px-3 py-1.5 text-xs font-medium text-slate-500 hover:text-slate-700 transition-colors"
+                className="inline-flex min-h-[44px] items-center rounded-lg border border-slate-300 px-4 text-xs font-semibold text-slate-700 hover:bg-slate-50 transition-colors cursor-pointer"
               >
                 Nanti saja
               </button>
             </div>
           </div>
           <button
+            type="button"
             onClick={handleDismiss}
-            className="shrink-0 text-slate-400 hover:text-slate-600"
-            aria-label="Tutup"
+            className="inline-flex min-h-[44px] min-w-[44px] shrink-0 items-center justify-center rounded-lg text-slate-600 hover:bg-slate-100 hover:text-slate-900 cursor-pointer"
+            aria-label="Tutup banner pasang aplikasi"
           >
             <svg
               className="h-4 w-4"
@@ -117,6 +121,7 @@ export default function InstallPrompt() {
               viewBox="0 0 24 24"
               stroke="currentColor"
               strokeWidth={2}
+              aria-hidden="true"
             >
               <path
                 strokeLinecap="round"

@@ -1,25 +1,24 @@
 import { NextRequest, NextResponse } from "next/server";
 import { Pool } from "pg";
-import { cookies } from "next/headers";
-import { verifyToken, OWNER_TOKEN_NAME, ADMIN_TOKEN_NAME } from "@/lib/auth/jwt";
+import { requireAdminMutation, requireOwnerOnly } from "@/lib/auth/guards";
+import { getDatabaseAdapter } from "@/lib/adapters";
 
 const globalForPg = globalThis as unknown as { __pgPool?: Pool };
 const pool = globalForPg.__pgPool ?? new Pool({ connectionString: process.env.DATABASE_URL });
 if (!globalForPg.__pgPool) globalForPg.__pgPool = pool;
 
-async function requireAuth() {
-  const cookieStore = await cookies();
-  const adminToken = cookieStore.get(ADMIN_TOKEN_NAME)?.value;
-  if (adminToken) {
-    const s = await verifyToken(adminToken);
-    if (s && (s.role === "admin" || s.role === "super_admin")) return s;
-  }
-  const ownerToken = cookieStore.get(OWNER_TOKEN_NAME)?.value;
-  if (ownerToken) {
-    const s = await verifyToken(ownerToken);
-    if (s && s.role === "owner") return s;
-  }
-  return null;
+async function authorizeCourtMutation(courtId: string): Promise<"ok" | "unauthorized" | "forbidden"> {
+  const admin = await requireAdminMutation();
+  if (admin) return "ok";
+  const owner = await requireOwnerOnly();
+  if (!owner) return "unauthorized";
+  const adapter = getDatabaseAdapter();
+  const [venues, court] = await Promise.all([
+    adapter.getVenuesByOwner(owner.ownerId),
+    adapter.getCourtById(courtId),
+  ]);
+  if (!court || !venues.some((v) => v.id === court.venueId)) return "forbidden";
+  return "ok";
 }
 
 export async function GET(
@@ -44,12 +43,11 @@ export async function POST(
   { params }: { params: Promise<{ id: string }> },
 ) {
   try {
-    const session = await requireAuth();
-    if (!session) {
-      return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
-    }
-
     const { id: courtId } = await params;
+    const auth = await authorizeCourtMutation(courtId);
+    if (auth === "unauthorized") return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
+    if (auth === "forbidden") return NextResponse.json({ error: "Lapangan bukan milik Anda" }, { status: 403 });
+
     const { url, caption, sortOrder } = await request.json();
 
     if (!url) {
@@ -74,12 +72,11 @@ export async function DELETE(
   { params }: { params: Promise<{ id: string }> },
 ) {
   try {
-    const session = await requireAuth();
-    if (!session) {
-      return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
-    }
-
     const { id: courtId } = await params;
+    const auth = await authorizeCourtMutation(courtId);
+    if (auth === "unauthorized") return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
+    if (auth === "forbidden") return NextResponse.json({ error: "Lapangan bukan milik Anda" }, { status: 403 });
+
     const { searchParams } = new URL(request.url);
     const photoId = searchParams.get("photoId");
 

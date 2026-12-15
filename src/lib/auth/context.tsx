@@ -4,7 +4,7 @@ import React, { createContext, useContext, useEffect, useState, useCallback } fr
 
 interface User {
   userId: string;
-  role: "admin" | "customer";
+  role: "admin" | "super_admin" | "staff" | "ops_admin" | "superadmin" | "owner" | "venue_staff" | "customer";
   name: string;
   email: string;
 }
@@ -100,7 +100,13 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
   };
 
   const logout = async () => {
-    await fetch("/api/auth/customer/logout", { method: "POST" });
+    const endpoint =
+      user && ["admin", "super_admin", "staff", "ops_admin", "superadmin"].includes(user.role)
+        ? "/api/auth/admin/logout"
+        : user && ["owner", "venue_staff"].includes(user.role)
+          ? "/api/auth/owner/logout"
+          : "/api/auth/customer/logout";
+    await fetch(endpoint, { method: "POST" });
     setUser(null);
   };
 

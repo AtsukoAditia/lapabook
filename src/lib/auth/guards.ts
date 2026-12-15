@@ -33,9 +33,9 @@ export async function requireOwnerOnly(): Promise<OwnerScopedSession | null> {
   return s && s.role === "owner" ? s : null;
 }
 
-export type AdminRole = "ops_admin" | "superadmin";
+export type AdminRole = "ops_admin" | "superadmin" | "staff";
 
-/** Admin portal: ops_admin vs superadmin (legacy 'admin'/'super_admin' dipetakan). */
+/** Admin portal: ops_admin vs superadmin vs staff (legacy 'admin'/'super_admin' dipetakan). */
 export async function requireAdminRole(): Promise<{ userId: string; role: AdminRole; name: string; email: string } | null> {
   const cookieStore = await cookies();
   const token = cookieStore.get(ADMIN_TOKEN_NAME)?.value;
@@ -45,10 +45,20 @@ export async function requireAdminRole(): Promise<{ userId: string; role: AdminR
   if (s.role === "superadmin" || s.role === "super_admin") {
     return { userId: s.userId, role: "superadmin", name: s.name, email: s.email };
   }
-  if (s.role === "ops_admin" || s.role === "admin" || s.role === "staff") {
+  if (s.role === "staff") {
+    return { userId: s.userId, role: "staff", name: s.name, email: s.email };
+  }
+  if (s.role === "ops_admin" || s.role === "admin") {
     return { userId: s.userId, role: "ops_admin", name: s.name, email: s.email };
   }
   return null;
+}
+
+/** Admin yang boleh melakukan mutasi operasional (ops_admin / superadmin, menolak staff read-only). */
+export async function requireAdminMutation(): Promise<{ userId: string; role: "ops_admin" | "superadmin"; name: string; email: string } | null> {
+  const s = await requireAdminRole();
+  if (!s || s.role === "staff") return null;
+  return { userId: s.userId, role: s.role, name: s.name, email: s.email };
 }
 
 /** Hanya superadmin (payout final 'paid', komisi global). */

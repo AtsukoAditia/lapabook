@@ -1,4 +1,5 @@
 import { NextRequest, NextResponse } from "next/server";
+import { requireAdminMutation, requireAdminRole } from "@/lib/auth/guards";
 import { getDatabaseAdapter } from "@/lib/adapters";
 import { sanitizeHTML, bookingLimiter, getClientIP, checkRateLimit } from "@/lib/security";
 import { Pool } from "pg";
@@ -65,6 +66,9 @@ function generateRatingMessage(booking: {
 
 export async function POST(request: NextRequest) {
   try {
+    const session = await requireAdminMutation();
+    if (!session) return NextResponse.json({ error: "Forbidden" }, { status: 403 });
+
     const ip = getClientIP(request);
     const rateLimited = await checkRateLimit(bookingLimiter, ip);
     if (rateLimited) {
@@ -144,6 +148,9 @@ export async function POST(request: NextRequest) {
 
 export async function GET() {
   try {
+    const session = await requireAdminRole();
+    if (!session) return NextResponse.json({ error: "Forbidden" }, { status: 403 });
+
     const { rows } = await pool.query(
       `SELECT * FROM notification_logs WHERE channel = 'whatsapp' ORDER BY created_at DESC LIMIT 100`
     );
