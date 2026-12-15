@@ -16,18 +16,23 @@ export async function GET(request: Request) {
     customerToken ? verifyToken(customerToken) : Promise.resolve(null),
   ]);
 
-  // Determine caller context from referer to prioritize correctly
-  // Owner dashboard calls should prefer owner token, even if admin token also exists
-  // ponytail: referer heuristics rapuh (bisa difalsukan) — idealnya client kirim ?context= eksplisit
+  // Explicit ?context=admin|owner|customer takes precedence; referer as fallback.
+  const url = new URL(request.url);
+  const explicitCtx = url.searchParams.get("context");
   const referer = request.headers.get("referer") || "";
-  const isOwnerContext = referer.includes("/dashboard");
+  const isOwnerContext = explicitCtx === "owner" || (!explicitCtx && referer.includes("/dashboard"));
   const adminSecret = process.env.ADMIN_SECRET_PATH || "dev-only-do-not-deploy";
-  const isAdminContext = referer.includes("/admin") || referer.includes(`/${adminSecret}`);
+  const isAdminContext =
+    explicitCtx === "admin" ||
+    (!explicitCtx && (referer.includes("/admin") || referer.includes(`/${adminSecret}`)));
+  const isCustomerContext = explicitCtx === "customer";
 
   let session = null;
   let source: "admin" | "owner" | "customer" | null = null;
 
-  if (isOwnerContext) {
+  if (isCustomerContext) {
+    if (customerSession) { session = customerSession; source = "customer"; }
+  } else if (isOwnerContext) {
     // Dashboard context → prefer owner
     if (ownerSession) { session = ownerSession; source = "owner"; }
     else if (adminSession) { session = adminSession; source = "admin"; }

@@ -1,6 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
 import { OWNER_TOKEN_NAME, createToken } from "@/lib/auth/jwt";
-import { authenticateOwner, authenticateStaff } from "@/lib/auth/service";
+import { authenticateOwner, authenticateStaff, OwnerStatusError } from "@/lib/auth/service";
 import { getClientIP, isLoginBlocked, recordLoginFail, resetLoginFail } from "@/lib/security";
 
 export async function POST(request: NextRequest) {
@@ -18,8 +18,17 @@ export async function POST(request: NextRequest) {
       return NextResponse.json({ error: `Terlalu banyak percobaan login. Coba lagi dalam ${menit} menit.` }, { status: 429 });
     }
 
-    // Coba owner dulu, lalu venue_staff
-    const ownerResult = await authenticateOwner(email, password).catch(() => null);
+    // Coba owner dulu (propagate OwnerStatusError agar status pending/suspended jelas)
+    let ownerResult: Awaited<ReturnType<typeof authenticateOwner>> = null;
+    try {
+      ownerResult = await authenticateOwner(email, password);
+    } catch (err) {
+      if (err instanceof OwnerStatusError) {
+        return NextResponse.json({ error: err.message, status: err.status }, { status: 403 });
+      }
+      throw err;
+    }
+
     if (ownerResult) {
       await resetLoginFail(failKey);
       const token = await createToken({

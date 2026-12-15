@@ -1,469 +1,688 @@
 "use client";
 
 import Link from "next/link";
+import { useRouter } from "next/navigation";
 import { getSportVisual } from "@/lib/sport-icons";
-import { useScrollReveal, useStaggerReveal } from "@/lib/animations";
-import { useRef, useEffect, useState } from "react";
+import { useEffect, useState } from "react";
 import type { Sport, Venue, Court } from "@/lib/types/domain";
 import {
   Search,
   MapPin,
   Calendar,
-  Check,
+  CheckCircle2,
   ShieldCheck,
   Zap,
-  MessageSquare,
   ArrowRight,
   ChevronDown,
-  Sparkles,
-  Gift,
   Trophy,
-  Medal,
-  Gem,
-  Diamond,
-  LayoutDashboard,
-  TrendingUp,
-  BarChart3,
-  CloudRain,
-  Dumbbell,
-  Volleyball,
-  Star,
+  Clock,
+  Sparkles,
+  Users,
+  CreditCard,
+  Building2,
+  Smartphone,
 } from "lucide-react";
 
-const CANONICAL_SLUGS = new Set(["futsal","minisoccer","badminton","padel","tenis","basket"]);
+const CANONICAL_SLUGS = new Set([
+  "futsal",
+  "minisoccer",
+  "badminton",
+  "padel",
+  "tenis",
+  "basket",
+]);
+
+const DEFAULT_SPORTS: Sport[] = [
+  { id: "futsal", slug: "futsal", name: "Futsal", isActive: true },
+  { id: "minisoccer", slug: "minisoccer", name: "Mini Soccer", isActive: true },
+  { id: "badminton", slug: "badminton", name: "Badminton", isActive: true },
+  { id: "padel", slug: "padel", name: "Padel", isActive: true },
+  { id: "tenis", slug: "tenis", name: "Tenis", isActive: true },
+  { id: "basket", slug: "basket", name: "Basket", isActive: true },
+];
+
+const QUICK_SLOTS = [
+  {
+    jam: "17:00 - 18:00",
+    lapangan: "Futsal Lapangan A",
+    harga: "Rp 150.000",
+    badge: "Tersedia",
+    badgeClass: "bg-emerald-500/20 text-emerald-300 border-emerald-400/40",
+    href: "/cari/futsal",
+  },
+  {
+    jam: "18:00 - 19:00",
+    lapangan: "Badminton Hall 1",
+    harga: "Rp 85.000",
+    badge: "Favorit",
+    badgeClass: "bg-amber-500/20 text-amber-300 border-amber-400/40",
+    href: "/cari/badminton",
+  },
+  {
+    jam: "19:00 - 20:00",
+    lapangan: "Padel Court 1",
+    harga: "Rp 240.000",
+    badge: "Bisa DP 50%",
+    badgeClass: "bg-cyan-500/20 text-cyan-300 border-cyan-400/40",
+    href: "/cari/padel",
+  },
+];
+
+const BOOKING_STEPS = [
+  {
+    num: "01",
+    title: "Pilih Olahraga & Jam Main",
+    desc: "Cari kota atau langsung tap cabang olahraga. Jam kosong tampil jelas tanpa perlu chat admin.",
+    Icon: Calendar,
+    accent: "from-emerald-500 to-teal-500",
+  },
+  {
+    num: "02",
+    title: "Bayar DP 50% atau Lunas",
+    desc: "Pilih bayar pakai QRIS instan, transfer bank, atau lunasi sisanya langsung di kasir lapangan.",
+    Icon: CreditCard,
+    accent: "from-sky-500 to-cyan-500",
+  },
+  {
+    num: "03",
+    title: "Datang & Langsung Main",
+    desc: "Tunjukkan kode booking dari HP Anda ke petugas lapangan. Tanpa antre dan jadwal pasti aman.",
+    Icon: Smartphone,
+    accent: "from-amber-500 to-orange-500",
+  },
+];
 
 export default function HomePage() {
+  const router = useRouter();
   const [sports, setSports] = useState<Sport[]>([]);
   const [venues, setVenues] = useState<Venue[]>([]);
   const [courts, setCourts] = useState<Court[]>([]);
-  const [loading, setLoading] = useState(true);
+  const [selectedSport, setSelectedSport] = useState("futsal");
+  const [areaQuery, setAreaQuery] = useState("");
+  const [openFaq, setOpenFaq] = useState<number>(0);
+
   useEffect(() => {
     let cancelled = false;
     Promise.all([
-      fetch("/api/sports").then(r => r.json()).then(d => (d.sports ?? []) as Sport[]).catch(() => []),
-      fetch("/api/venues").then(r => r.json()).then(d => (d.venues ?? []) as Venue[]).catch(() => []),
-      fetch("/api/courts").then(r => r.json()).then(d => (d.courts ?? []) as Court[]).catch(() => []),
+      fetch("/api/sports")
+        .then((r) => (r.ok ? r.json() : { sports: [] }))
+        .then((d) => (d.sports ?? []) as Sport[])
+        .catch(() => []),
+      fetch("/api/venues")
+        .then((r) => (r.ok ? r.json() : { venues: [] }))
+        .then((d) => (d.venues ?? []) as Venue[])
+        .catch(() => []),
+      fetch("/api/courts")
+        .then((r) => (r.ok ? r.json() : { courts: [] }))
+        .then((d) => (d.courts ?? []) as Court[])
+        .catch(() => []),
     ]).then(([s, v, c]) => {
       if (cancelled) return;
-      const filtered = s.filter(x => CANONICAL_SLUGS.has(x.slug) && x.isActive);
-      setSports(filtered.length ? filtered : s.filter(x => x.isActive).slice(0, 6));
-      setVenues(v); setCourts(c); setLoading(false);
+      const filtered = s.filter((x) => CANONICAL_SLUGS.has(x.slug) && x.isActive);
+      const activeSports = filtered.length
+        ? filtered
+        : s.filter((x) => x.isActive).slice(0, 6);
+      setSports(activeSports);
+      if (activeSports[0]?.slug) setSelectedSport(activeSports[0].slug);
+      setVenues(v);
+      setCourts(c);
     });
-    return () => { cancelled = true; };
+    return () => {
+      cancelled = true;
+    };
   }, []);
-  const venueCount = venues.length;
-  const courtCount = courts.length;
-  const sportsRef = useScrollReveal<HTMLDivElement>();
-  const stepsRef = useScrollReveal<HTMLDivElement>();
-  const loyaltyRef = useScrollReveal<HTMLDivElement>();
-  const ctaRef = useScrollReveal<HTMLDivElement>();
-  const sportGridRef = useRef<HTMLDivElement>(null);
-  const stepsGridRef = useRef<HTMLDivElement>(null);
-  useStaggerReveal(sportGridRef, { count: 6, delay: 80 });
-  useStaggerReveal(stepsGridRef, { count: 4, delay: 120 });
+
+  const handleHeroSearch = (e: React.FormEvent) => {
+    e.preventDefault();
+    const slug = selectedSport || "futsal";
+    const q = areaQuery.trim();
+    router.push(q ? `/cari/${slug}?q=${encodeURIComponent(q)}` : `/cari/${slug}`);
+  };
+
+  const sportList = sports.length ? sports : DEFAULT_SPORTS;
+  const featuredVenues = venues.slice(0, 3);
 
   return (
-    <div className="min-h-screen">
-      {/* Hero Section — token: accent-primary #0F172A, accent-emerald #10B981 */}
-      <section className="relative overflow-hidden bg-accent-primary text-white">
-        <div className="absolute inset-0 overflow-hidden">
-          <div className="absolute -top-20 -right-20 h-80 w-80 rounded-full bg-white/10 animate-pulse" />
-          <div className="absolute top-1/2 -left-10 h-60 w-60 rounded-full bg-white/5" />
-          <div className="absolute bottom-0 right-1/4 h-40 w-40 rounded-full bg-white/10" />
-          <svg className="absolute inset-0 h-full w-full" viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true">
-            <line x1="0" y1="30" x2="100" y2="70" stroke="currentColor" strokeWidth="0.3" className="text-white/20" />
-            <line x1="0" y1="50" x2="100" y2="90" stroke="currentColor" strokeWidth="0.2" className="text-white/15" />
-            <line x1="0" y1="70" x2="100" y2="20" stroke="currentColor" strokeWidth="0.3" className="text-white/15" />
-            <circle cx="50" cy="50" r="15" fill="none" stroke="currentColor" strokeWidth="0.3" className="text-white/10" />
-          </svg>
-        </div>
+    <main id="main-content" className="overflow-x-hidden bg-slate-50">
+      {/* ── 1. HERO: Modern Sport Gradient + Pencarian Super Mudah ── */}
+      <section className="relative overflow-hidden bg-gradient-to-br from-slate-950 via-slate-900 to-emerald-950 pb-16 pt-12 text-white sm:pb-20 sm:pt-16">
+        {/* Animated ambient glows */}
+        <div
+          aria-hidden="true"
+          className="pointer-events-none absolute -left-24 top-16 h-72 w-72 rounded-full bg-emerald-500/20 blur-3xl animate-pulse-soft"
+        />
+        <div
+          aria-hidden="true"
+          className="pointer-events-none absolute -right-24 bottom-8 h-80 w-80 rounded-full bg-teal-400/15 blur-3xl animate-float-slow"
+        />
 
-        <div className="relative mx-auto max-w-6xl px-4 py-20 sm:px-6 sm:py-28 md:py-36">
-          <div className="text-center">
-            {/* Sport icon cluster — lucide, no emoji */}
-            <div className="mb-6 flex items-center justify-center gap-3 text-white/90" aria-hidden="true">
-              <Dumbbell className="h-8 w-8 sm:h-10 sm:w-10 animate-float" style={{ animationDelay: '0ms' }} />
-              <Volleyball className="h-8 w-8 sm:h-10 sm:w-10 animate-float" style={{ animationDelay: '100ms' }} />
-              <Trophy className="h-8 w-8 sm:h-10 sm:w-10 animate-float" style={{ animationDelay: '200ms' }} />
-              <Volleyball className="h-8 w-8 sm:h-10 sm:w-10 animate-float" style={{ animationDelay: '300ms' }} />
-              <Dumbbell className="h-8 w-8 sm:h-10 sm:w-10 animate-float" style={{ animationDelay: '400ms' }} />
+        <div className="wrap relative grid grid-cols-1 items-center gap-10 lg:grid-cols-12">
+          {/* Left Hero: Headline + 1-Tap Search */}
+          <div className="animate-slide-up lg:col-span-7">
+            <div className="inline-flex items-center gap-2 rounded-full border border-emerald-400/30 bg-emerald-500/10 px-3.5 py-1.5 text-xs font-bold text-emerald-300">
+              <span className="h-2 w-2 rounded-full bg-emerald-400 animate-ping" />
+              Booking Lapangan Mudah & Cepat
             </div>
 
-            <h1 className="mb-4 text-4xl font-extrabold tracking-tight sm:text-5xl md:text-6xl lg:text-7xl">
-              Lapa
-              <span className="text-accent-emerald">book</span>
+            <h1 className="mt-4 text-3xl font-black leading-tight tracking-tight text-white sm:text-5xl lg:text-6xl">
+              Cari & Booking Lapangan{" "}
+              <span className="bg-gradient-to-r from-emerald-300 to-teal-200 bg-clip-text text-transparent">
+                Tanpa Ribet
+              </span>
             </h1>
-            <p className="mx-auto mb-8 max-w-2xl text-lg text-slate-300 sm:text-xl md:text-2xl leading-relaxed">
-              Booking lapangan olahraga jadi mudah, cepat, dan praktis.
-              <br className="hidden sm:block" />
-              Pilih venue, pilih waktu, langsung main.
+
+            <p className="mt-4 max-w-xl text-base leading-relaxed text-slate-300 sm:text-lg">
+              Lihat jam kosong langsung dari HP, pilih bayar DP 50% atau lunas via QRIS, lalu datang dan langsung main.
             </p>
 
-            {/* CTA Buttons */}
-            <div className="flex flex-col items-center gap-4 sm:flex-row sm:justify-center">
+            {/* Quick Sport Chips (1-tap untuk orang awam & pengguna HP) */}
+            <div className="mt-6">
+              <p className="mb-2.5 text-xs font-semibold uppercase tracking-wider text-slate-400">
+                Pilih cepat olahraga:
+              </p>
+              <div className="flex flex-wrap gap-2">
+                {sportList.map((sport) => {
+                  const active = selectedSport === sport.slug;
+                  return (
+                    <button
+                      key={sport.id}
+                      type="button"
+                      onClick={() => setSelectedSport(sport.slug)}
+                      className={`inline-flex min-h-[40px] cursor-pointer items-center gap-1.5 rounded-full px-4 text-xs font-bold transition-all duration-200 active:scale-95 ${
+                        active
+                          ? "bg-emerald-500 text-slate-950 shadow-lg shadow-emerald-500/30"
+                          : "border border-slate-700 bg-slate-800/80 text-slate-200 hover:border-emerald-400/60 hover:text-white"
+                      }`}
+                    >
+                      {sport.name}
+                    </button>
+                  );
+                })}
+              </div>
+            </div>
+
+            {/* Search Card */}
+            <form
+              onSubmit={handleHeroSearch}
+              className="mt-5 rounded-2xl border border-white/15 bg-white p-4 text-slate-900 shadow-2xl sm:p-5"
+            >
+              <div className="grid grid-cols-1 gap-3 sm:grid-cols-12 sm:items-end">
+                <div className="sm:col-span-4">
+                  <label
+                    htmlFor="hero-sport"
+                    className="mb-1.5 block text-xs font-bold uppercase tracking-wide text-slate-600"
+                  >
+                    Olahraga
+                  </label>
+                  <div className="relative">
+                    <Search
+                      className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-emerald-700"
+                      aria-hidden="true"
+                    />
+                    <select
+                      id="hero-sport"
+                      value={selectedSport}
+                      onChange={(e) => setSelectedSport(e.target.value)}
+                      className="min-h-[46px] w-full rounded-xl border border-slate-200 bg-slate-50 pl-9 pr-3 text-sm font-bold text-slate-900 focus:border-emerald-500 focus:bg-white"
+                    >
+                      {sportList.map((s) => (
+                        <option key={s.id} value={s.slug}>
+                          {s.name}
+                        </option>
+                      ))}
+                    </select>
+                  </div>
+                </div>
+
+                <div className="sm:col-span-5">
+                  <label
+                    htmlFor="hero-area"
+                    className="mb-1.5 block text-xs font-bold uppercase tracking-wide text-slate-600"
+                  >
+                    Kota atau Nama Arena
+                  </label>
+                  <div className="relative">
+                    <MapPin
+                      className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-emerald-700"
+                      aria-hidden="true"
+                    />
+                    <input
+                      id="hero-area"
+                      type="text"
+                      value={areaQuery}
+                      onChange={(e) => setAreaQuery(e.target.value)}
+                      placeholder="Contoh: Jakarta, Futsal..."
+                      className="min-h-[46px] w-full rounded-xl border border-slate-200 bg-slate-50 pl-9 pr-3 text-sm text-slate-900 placeholder:text-slate-500 focus:border-emerald-500 focus:bg-white"
+                    />
+                  </div>
+                </div>
+
+                <div className="sm:col-span-3">
+                  <button
+                    type="submit"
+                    className="inline-flex min-h-[46px] w-full cursor-pointer items-center justify-center gap-2 rounded-xl bg-gradient-to-r from-emerald-500 to-teal-500 px-4 text-sm font-extrabold text-slate-950 shadow-lg shadow-emerald-500/25 transition-all duration-200 hover:-translate-y-0.5 hover:from-emerald-400 hover:to-teal-400 active:scale-95"
+                  >
+                    Cari Jadwal
+                    <ArrowRight className="h-4 w-4" aria-hidden="true" />
+                  </button>
+                </div>
+              </div>
+            </form>
+
+            {/* Trust pills */}
+            <div className="mt-5 flex flex-wrap items-center gap-4 text-xs font-medium text-slate-300">
+              <span className="inline-flex items-center gap-1.5">
+                <CheckCircle2 className="h-4 w-4 text-emerald-400" aria-hidden="true" />
+                Jadwal Real-Time
+              </span>
+              <span className="inline-flex items-center gap-1.5">
+                <ShieldCheck className="h-4 w-4 text-emerald-400" aria-hidden="true" />
+                Bayar QRIS / DP 50%
+              </span>
+              <span className="inline-flex items-center gap-1.5">
+                <Zap className="h-4 w-4 text-emerald-400" aria-hidden="true" />
+                {venues.length > 0
+                  ? `${venues.length} Venue · ${courts.length} Lapangan Aktif`
+                  : "Konfirmasi Instan"}
+              </span>
+            </div>
+          </div>
+
+          {/* Right Hero: Floating Interactive Schedule Preview */}
+          <div className="animate-slide-up-delay-1 lg:col-span-5">
+            <div className="animate-float-slow rounded-2xl border border-white/15 bg-slate-900/90 p-5 shadow-2xl backdrop-blur-md">
+              <div className="flex items-center justify-between border-b border-slate-800 pb-3.5">
+                <div>
+                  <span className="inline-flex items-center gap-1.5 text-xs font-bold uppercase tracking-wider text-emerald-400">
+                    <Sparkles className="h-3.5 w-3.5" aria-hidden="true" />
+                    Contoh Jadwal Hari Ini
+                  </span>
+                  <h2 className="mt-0.5 text-base font-bold text-white">
+                    Tap slot untuk langsung lihat jadwal
+                  </h2>
+                </div>
+                <Clock className="h-5 w-5 text-emerald-400" aria-hidden="true" />
+              </div>
+
+              <div className="mt-4 space-y-2.5">
+                {QUICK_SLOTS.map((slot) => (
+                  <Link
+                    key={slot.jam}
+                    href={slot.href}
+                    className="group flex items-center justify-between gap-3 rounded-xl border border-slate-800 bg-slate-950/70 p-3.5 transition-all duration-200 hover:-translate-y-0.5 hover:border-emerald-500/50 hover:bg-slate-800/80"
+                  >
+                    <div className="min-w-0">
+                      <p className="font-mono text-sm font-bold text-white group-hover:text-emerald-300 transition-colors">
+                        {slot.jam}
+                      </p>
+                      <p className="truncate text-xs text-slate-400">{slot.lapangan}</p>
+                    </div>
+                    <div className="text-right">
+                      <p className="text-sm font-bold text-white">{slot.harga}</p>
+                      <span
+                        className={`mt-1 inline-block rounded-full border px-2.5 py-0.5 text-[11px] font-semibold ${slot.badgeClass}`}
+                      >
+                        {slot.badge}
+                      </span>
+                    </div>
+                  </Link>
+                ))}
+              </div>
+
+              <div className="mt-4 flex items-center justify-between rounded-xl bg-emerald-500/10 px-4 py-3 text-xs text-emerald-200 border border-emerald-500/20">
+                <span>Bingung cari teman main?</span>
+                <Link
+                  href="/mabar"
+                  className="inline-flex items-center gap-1 font-bold text-emerald-300 hover:text-white"
+                >
+                  Gabung Mabar <ArrowRight className="h-3.5 w-3.5" aria-hidden="true" />
+                </Link>
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      {/* ── 2. PILIH OLAHRAGA: Kartu Berwarna & Interaktif ── */}
+      <section className="py-14 sm:py-20">
+        <div className="wrap">
+          <div className="flex flex-col justify-between gap-4 sm:flex-row sm:items-end">
+            <div>
+              <span className="text-xs font-extrabold uppercase tracking-wider text-emerald-700">
+                Langkah 1
+              </span>
+              <h2 className="mt-1 text-2xl font-black tracking-tight text-slate-900 sm:text-3xl">
+                Mau main olahraga apa hari ini?
+              </h2>
+              <p className="mt-1.5 text-sm text-slate-600 sm:text-base">
+                Pilih satu cabang olahraga untuk melihat lapangan terdekat dan harganya.
+              </p>
+            </div>
+            <Link
+              href="/cari"
+              className="inline-flex min-h-[44px] items-center gap-2 self-start rounded-xl border border-slate-300 bg-white px-4 text-sm font-bold text-slate-800 shadow-sm transition-all duration-200 hover:-translate-y-0.5 hover:border-emerald-600 hover:text-emerald-700 sm:self-auto"
+            >
+              Lihat Semua Lapangan
+              <ArrowRight className="h-4 w-4" aria-hidden="true" />
+            </Link>
+          </div>
+
+          <div className="mt-8 grid grid-cols-2 gap-3.5 sm:grid-cols-3 lg:grid-cols-6 lg:gap-5">
+            {sportList.map((sport) => {
+              const { Icon, colorClass } = getSportVisual(sport.slug || sport.id);
+              return (
+                <Link
+                  key={sport.id}
+                  href={`/cari/${sport.slug}`}
+                  className="group flex flex-col justify-between rounded-2xl border border-slate-200/80 bg-white p-4 shadow-sm transition-all duration-200 hover:-translate-y-1.5 hover:border-emerald-500 hover:shadow-lg active:scale-95 sm:p-5"
+                >
+                  <div className="flex items-start justify-between">
+                    <div
+                      className={`flex h-12 w-12 items-center justify-center rounded-xl transition-transform duration-200 group-hover:scale-110 ${colorClass}`}
+                    >
+                      <Icon className="h-6 w-6" aria-hidden="true" />
+                    </div>
+                    <ArrowRight
+                      className="h-4 w-4 text-slate-400 transition-transform duration-200 group-hover:translate-x-1 group-hover:text-emerald-600"
+                      aria-hidden="true"
+                    />
+                  </div>
+                  <div className="mt-4">
+                    <h3 className="text-base font-extrabold text-slate-900 group-hover:text-emerald-700">
+                      {sport.name}
+                    </h3>
+                    <p className="mt-0.5 text-xs text-slate-500">Lihat jadwal kosong</p>
+                  </div>
+                </Link>
+              );
+            })}
+          </div>
+        </div>
+      </section>
+
+      {/* ── 3. VENUE PILIHAN (Dari DB Live) ── */}
+      {featuredVenues.length > 0 && (
+        <section className="border-t border-slate-200 bg-white py-14 sm:py-20">
+          <div className="wrap">
+            <div className="flex flex-col justify-between gap-4 sm:flex-row sm:items-end">
+              <div>
+                <span className="text-xs font-extrabold uppercase tracking-wider text-emerald-700">
+                  Arena Populer
+                </span>
+                <h2 className="mt-1 text-2xl font-black tracking-tight text-slate-900 sm:text-3xl">
+                  Venue lapangan siap dipesan
+                </h2>
+                <p className="mt-1.5 text-sm text-slate-600 sm:text-base">
+                  Langsung klik venue untuk memilih lapangan dan jam mainnya.
+                </p>
+              </div>
               <Link
                 href="/booking"
-                className="group inline-flex items-center gap-2 rounded-2xl bg-accent-emerald px-10 py-4 text-lg font-bold text-accent-primary shadow-2xl transition-all hover:brightness-110 motion-safe:hover:scale-105"
+                className="inline-flex min-h-[44px] items-center gap-2 self-start rounded-xl bg-emerald-600 px-5 text-sm font-bold text-white shadow-md transition-all duration-200 hover:-translate-y-0.5 hover:bg-emerald-500 sm:self-auto"
               >
-                <Trophy className="h-5 w-5" aria-hidden="true" />
-                Booking Sekarang
-                <ArrowRight className="h-5 w-5 transition-transform group-hover:translate-x-1" aria-hidden="true" />
+                Booking Cepat
+                <ArrowRight className="h-4 w-4" aria-hidden="true" />
               </Link>
-              <a
-                href="#sports"
-                className="inline-flex items-center gap-2 rounded-2xl border-2 border-white/30 px-10 py-4 text-lg font-semibold text-white backdrop-blur-sm transition-all hover:border-white hover:bg-white/10 motion-safe:hover:scale-105"
-              >
-                Lihat Olahraga
-                <ChevronDown className="h-5 w-5" aria-hidden="true" />
-              </a>
             </div>
 
-            {/* Search bar */}
-            <div className="mt-8 mx-auto max-w-2xl">
-              <div className="flex flex-col sm:flex-row gap-2 rounded-2xl bg-white p-2 shadow-2xl">
-                <div className="flex-1 flex items-center gap-2 px-4 py-2">
-                  <Search className="h-4 w-4 text-slate-400" aria-hidden="true" />
-                  <select id="hero-sport" defaultValue="futsal" className="w-full bg-transparent text-sm font-semibold text-slate-700 outline-none">
-                    {(sports.length ? sports : [{ id: "futsal", slug: "futsal", name: "Futsal" } as Sport]).map(s => <option key={s.id} value={s.slug}>{s.name}</option>)}
-                  </select>
-                </div>
-                <div className="hidden sm:block w-px bg-slate-200" aria-hidden="true" />
-                <div className="flex-1 flex items-center gap-2 px-4 py-2">
-                  <MapPin className="h-4 w-4 text-slate-400" aria-hidden="true" />
-                  <input id="hero-area" placeholder="Cari area / venue (mis. Jakarta Selatan)" className="w-full bg-transparent text-sm text-slate-700 placeholder:text-slate-400 outline-none" />
-                </div>
-                <button onClick={() => { const s = (document.getElementById('hero-sport') as HTMLSelectElement)?.value || 'futsal'; const q = (document.getElementById('hero-area') as HTMLInputElement)?.value; window.location.href = q ? `/cari/${s}?q=${encodeURIComponent(q)}` : `/cari/${s}`; }} className="rounded-xl bg-accent-primary px-6 py-3 text-sm font-bold text-white hover:bg-slate-800 transition cursor-pointer">Cari</button>
-              </div>
-              <p className="mt-2 text-xs text-slate-400 text-center">Coba: “futsal Jakarta Selatan” • “badminton Bandung” • “padel Surabaya”</p>
-            </div>
+            <div className="mt-8 grid grid-cols-1 gap-6 md:grid-cols-3">
+              {featuredVenues.map((v) => {
+                const venueCourts = courts.filter((c) => c.venueId === v.id);
+                const minPrice = venueCourts.length
+                  ? Math.min(...venueCourts.map((c) => Number(c.basePrice || 0)))
+                  : 0;
+                return (
+                  <Link
+                    key={v.id}
+                    href={`/venue/${v.id}`}
+                    className="group flex flex-col justify-between overflow-hidden rounded-2xl border border-slate-200 bg-slate-50 transition-all duration-200 hover:-translate-y-1.5 hover:border-emerald-500 hover:bg-white hover:shadow-xl"
+                  >
+                    <div>
+                      {/* Card Top Banner */}
+                      <div className="flex items-center justify-between bg-gradient-to-r from-slate-900 to-emerald-900 px-5 py-4 text-white">
+                        <div className="flex items-center gap-2.5 min-w-0">
+                          <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-emerald-500/20 text-emerald-300">
+                            <Building2 className="h-5 w-5" aria-hidden="true" />
+                          </div>
+                          <div className="min-w-0">
+                            <h3 className="truncate text-base font-bold text-white">
+                              {v.name}
+                            </h3>
+                            <p className="truncate text-xs text-slate-300">{v.address}</p>
+                          </div>
+                        </div>
+                      </div>
 
-            {/* Trust badges */}
-            <div className="mt-6 flex flex-wrap justify-center gap-2 text-xs">
-              <span className="inline-flex items-center gap-1.5 rounded-full bg-white/15 backdrop-blur px-3 py-1.5 border border-white/20"><ShieldCheck className="h-3.5 w-3.5" aria-hidden="true" /> Pembayaran Aman</span>
-              <span className="inline-flex items-center gap-1.5 rounded-full bg-white/15 backdrop-blur px-3 py-1.5 border border-white/20"><Check className="h-3.5 w-3.5" aria-hidden="true" /> Venue Terverifikasi</span>
-              <span className="inline-flex items-center gap-1.5 rounded-full bg-white/15 backdrop-blur px-3 py-1.5 border border-white/20"><Zap className="h-3.5 w-3.5" aria-hidden="true" /> Konfirmasi &lt;15 menit</span>
-              <span className="inline-flex items-center gap-1.5 rounded-full bg-white/15 backdrop-blur px-3 py-1.5 border border-white/20"><MessageSquare className="h-3.5 w-3.5" aria-hidden="true" /> CS 08:00-22:00</span>
-            </div>
+                      <div className="p-5">
+                        <div className="flex items-center justify-between text-xs font-semibold text-slate-600">
+                          <span className="rounded-full bg-emerald-100 px-2.5 py-1 text-emerald-800">
+                            {venueCourts.length} Lapangan Aktif
+                          </span>
+                          <span>
+                            {v.openTime && v.closeTime
+                              ? `Buka ${v.openTime} - ${v.closeTime}`
+                              : "Buka Setiap Hari"}
+                          </span>
+                        </div>
 
-            {/* Stats */}
-            <div className="mt-14 grid grid-cols-3 gap-6 sm:gap-10 max-w-xl mx-auto">
-              <div className="rounded-2xl bg-white/10 backdrop-blur-sm px-4 py-4">
-                <div className="text-3xl font-black text-accent-emerald sm:text-4xl">{loading ? "—" : `${sports.length}+`}</div>
-                <div className="mt-1 text-xs text-slate-300 sm:text-sm font-medium">Jenis Olahraga</div>
-              </div>
-              <div className="rounded-2xl bg-white/10 backdrop-blur-sm px-4 py-4">
-                <div className="text-3xl font-black text-accent-emerald sm:text-4xl">{loading ? "—" : venueCount}</div>
-                <div className="mt-1 text-xs text-slate-300 sm:text-sm font-medium">Venue</div>
-              </div>
-              <div className="rounded-2xl bg-white/10 backdrop-blur-sm px-4 py-4">
-                <div className="text-3xl font-black text-accent-emerald sm:text-4xl">{loading ? "—" : courtCount}</div>
-                <div className="mt-1 text-xs text-slate-300 sm:text-sm font-medium">Lapangan</div>
-              </div>
+                        <div className="mt-4 rounded-xl border border-slate-200 bg-white p-3.5">
+                          <p className="text-xs text-slate-500">Harga mulai dari</p>
+                          <p className="mt-0.5 text-lg font-black text-slate-900">
+                            {minPrice > 0
+                              ? `Rp ${minPrice.toLocaleString("id-ID")} / jam`
+                              : "Lihat tarif di halaman arena"}
+                          </p>
+                        </div>
+                      </div>
+                    </div>
+
+                    <div className="border-t border-slate-200 bg-white px-5 py-3.5 flex items-center justify-between text-sm font-bold text-emerald-700 group-hover:text-emerald-600">
+                      <span>Pilih Jam & Booking</span>
+                      <ArrowRight className="h-4 w-4 transition-transform duration-200 group-hover:translate-x-1" aria-hidden="true" />
+                    </div>
+                  </Link>
+                );
+              })}
             </div>
           </div>
-        </div>
+        </section>
+      )}
 
-        {/* Wave divider */}
-        <div className="absolute bottom-0 left-0 right-0" aria-hidden="true">
-          <svg viewBox="0 0 1440 80" fill="none" xmlns="http://www.w3.org/2000/svg" className="w-full">
-            <path d="M0 80V40C240 10 480 0 720 15C960 30 1200 50 1440 40V80H0Z" fill="rgb(248 250 252)" />
-          </svg>
-        </div>
-      </section>
-
-      {/* Sports Section */}
-      <section id="sports" ref={sportsRef} className="reveal mx-auto max-w-6xl px-4 py-14 sm:px-6 sm:py-20">
-        <div className="mb-10 text-center sm:mb-14">
-          <span className="mb-3 inline-block rounded-full bg-slate-100 px-5 py-1.5 text-xs font-bold text-accent-primary tracking-wide uppercase">
-            Pilih Olahraga
-          </span>
-          <h2 className="mt-3 text-3xl font-black text-accent-primary sm:text-4xl">
-            Olahraga yang Tersedia
-          </h2>
-          <p className="mt-3 text-slate-500 max-w-lg mx-auto">
-            Pilih jenis olahraga favoritmu dan temukan lapangan terbaik di kotamu.
-          </p>
-        </div>
-
-        <div ref={sportGridRef} className="grid grid-cols-2 gap-4 sm:grid-cols-3 lg:grid-cols-6 sm:gap-6">
-          {(loading ? [] : sports).map((sport) => {
-            const { Icon, colorClass } = getSportVisual(sport.slug || sport.id);
-            return (
-              <Link
-                key={sport.id}
-                href={`/cari/${sport.slug}`}
-                className="reveal-item group relative overflow-hidden rounded-2xl border border-slate-200 bg-white p-6 text-center shadow-sm transition-all hover:border-accent-emerald hover:shadow-xl hover:-translate-y-2 hover:shadow-slate-200"
-              >
-                <div className="absolute inset-x-0 top-0 h-1.5 bg-gradient-to-r from-accent-primary to-accent-emerald opacity-0 transition group-hover:opacity-100" aria-hidden="true" />
-                <div className={`mx-auto mb-3 flex h-16 w-16 items-center justify-center rounded-2xl ${colorClass} motion-safe:group-hover:scale-110 transition-transform duration-300`}>
-                  <Icon className="h-8 w-8" aria-hidden="true" />
-                </div>
-                <h3 className="text-sm font-bold text-accent-primary group-hover:text-accent-primary sm:text-base transition-colors">
-                  {sport.name}
-                </h3>
-                <div className="mt-2 flex items-center justify-center gap-1 text-xs text-accent-primary font-semibold opacity-0 group-hover:opacity-100 transition-opacity">
-                  Booking <ArrowRight className="h-3 w-3" aria-hidden="true" />
-                </div>
-              </Link>
-            );
-          })}
-        </div>
-      </section>
-
-      {/* Featured venues */}
-      <section className="mx-auto max-w-6xl px-4 py-10 sm:px-6">
-        <div className="flex items-end justify-between mb-6">
-          <div>
-            <span className="inline-block rounded-full bg-slate-100 px-4 py-1 text-xs font-bold text-accent-primary uppercase">Rekomendasi</span>
-            <h2 className="mt-2 text-2xl font-black text-accent-primary sm:text-3xl">Venue Unggulan</h2>
-            <p className="text-sm text-slate-500 mt-1">Pilihan populer di berbagai kota — langsung booking.</p>
-          </div>
-          <Link href="/booking" className="hidden sm:inline-flex text-sm font-semibold text-accent-primary hover:text-accent-primary">Lihat semua <ArrowRight className="h-4 w-4 ml-1" aria-hidden="true" /></Link>
-        </div>
-        <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
-          {(loading ? [] : venues.slice(0, 6)).map(v => {
-            const vCourts = courts.filter(c => c.venueId === v.id);
-            const minPrice = vCourts.length ? Math.min(...vCourts.map(c => c.basePrice)) : 0;
-            return (
-              <Link key={v.id} href={`/venue/${v.id}`} className="group rounded-2xl border border-slate-200 bg-white overflow-hidden hover:shadow-lg hover:border-accent-emerald transition">
-                <div className="h-28 bg-gradient-to-br from-accent-primary to-slate-800 relative">
-                  <div className="absolute inset-0 bg-black/10" aria-hidden="true" />
-                  <div className="absolute bottom-3 left-3 rounded-full bg-white/95 px-3 py-1 text-xs font-bold text-slate-800">{vCourts.length} lapangan • {v.openTime}-{v.closeTime}</div>
-                  <div className="absolute top-3 right-3 rounded-full bg-orange-500 px-2.5 py-1 text-xs font-black text-white inline-flex items-center gap-1"><Star className="h-3 w-3 fill-white" aria-hidden="true" /> 4.8</div>
-                </div>
-                <div className="p-4">
-                  <h3 className="font-bold text-accent-primary group-hover:text-accent-primary line-clamp-1">{v.name}</h3>
-                  <p className="text-xs text-slate-500 line-clamp-1 mt-1 inline-flex items-center gap-1"><MapPin className="h-3 w-3" aria-hidden="true" /> {v.address}</p>
-                  <div className="mt-3 flex items-center justify-between">
-                    <span className="text-sm font-black text-accent-primary">Mulai Rp {minPrice.toLocaleString('id-ID')}/jam</span>
-                    <span className="text-xs font-semibold text-accent-primary group-hover:translate-x-0.5 transition inline-flex items-center">Booking <ArrowRight className="h-3 w-3 ml-0.5" aria-hidden="true" /></span>
-                  </div>
-                </div>
-              </Link>
-            );
-          })}
-        </div>
-      </section>
-
-      {/* Testimonials */}
-      <section className="bg-white border-y border-slate-100">
-        <div className="mx-auto max-w-6xl px-4 py-10 sm:px-6">
-          <h2 className="text-center text-xl font-black text-accent-primary sm:text-2xl">Apa kata pemain?</h2>
-          <div className="mt-6 grid gap-4 sm:grid-cols-3">
-            {[
-              { name: "Riko, Jakarta", text: "Booking futsal jadi 2 menit beres. Bayar, upload bukti, langsung confirmed.", stars: 5 },
-              { name: "Sinta, Bandung", text: "Suka fitur hold 15 menit. Nggak rebutan slot pas jam rame.", stars: 5 },
-              { name: "Owner Greenfield", text: "Sejak pakai Lapabook, okupansi naik 30%. Kelola harga weekday/weekend gampang.", stars: 5 },
-            ].map(t => (
-              <div key={t.name} className="rounded-2xl border border-slate-100 bg-slate-50 p-5">
-                <div className="text-amber-500 text-sm flex gap-0.5" aria-label={`${t.stars} bintang`}>
-                  {Array.from({ length: t.stars }).map((_, i) => <Star key={i} className="h-4 w-4 fill-amber-500" aria-hidden="true" />)}
-                </div>
-                <p className="mt-2 text-sm text-slate-700 leading-relaxed">“{t.text}”</p>
-                <p className="mt-3 text-xs font-bold text-accent-primary">— {t.name}</p>
-              </div>
-            ))}
-          </div>
-        </div>
-      </section>
-
-      {/* How it works */}
-      <section className="bg-gradient-to-b from-slate-50 to-white">
-        <div ref={stepsRef} className="reveal mx-auto max-w-6xl px-4 py-14 sm:px-6 sm:py-20">
-          <div className="mb-10 text-center sm:mb-14">
-            <span className="mb-3 inline-block rounded-full bg-slate-100 px-5 py-1.5 text-xs font-bold text-accent-primary tracking-wide uppercase">
-              Mudah & Cepat
+      {/* ── 4. CARA BOOKING MUDAH 1-2-3 + MABAR ── */}
+      <section className="border-t border-slate-200 bg-slate-50 py-14 sm:py-20">
+        <div className="wrap">
+          <div className="mx-auto max-w-2xl text-center">
+            <span className="text-xs font-extrabold uppercase tracking-wider text-emerald-700">
+              Panduan Singkat
             </span>
-            <h2 className="mt-3 text-3xl font-black text-accent-primary sm:text-4xl">
-              Cara Booking
+            <h2 className="mt-1 text-2xl font-black tracking-tight text-slate-900 sm:text-3xl">
+              Cara Booking Semudah 1 - 2 - 3
             </h2>
-            <p className="mt-3 text-slate-500 max-w-lg mx-auto">
-              Hanya 4 langkah mudah untuk booking lapangan favoritmu
+            <p className="mt-2 text-sm text-slate-600 sm:text-base">
+              Baru pertama kali pesan lapangan online? Ikuti 3 langkah praktis ini.
             </p>
           </div>
-          <div ref={stepsGridRef} className="grid gap-6 sm:grid-cols-2 lg:grid-cols-4">
-            {[
-              { step: "1", Icon: Search,       title: "Pilih Olahraga",          desc: "Pilih jenis olahraga yang ingin dimainkan dari 6+ pilihan.", color: "from-accent-primary to-slate-800" },
-              { step: "2", Icon: LayoutDashboard, title: "Pilih Venue & Lapangan",  desc: "Lihat venue terdekat dan lapangan yang tersedia.",            color: "from-accent-primary to-slate-800" },
-              { step: "3", Icon: Calendar,     title: "Pilih Jadwal",             desc: "Pilih tanggal dan jam yang kamu inginkan, real-time!",        color: "from-accent-emerald to-accent-emerald" },
-              { step: "4", Icon: Check,        title: "Bayar & Main!",            desc: "Isi data, bayar, dan lapangan siap dipakai. Gampang!",        color: "from-accent-primary to-slate-800" },
-            ].map((item) => (
-              <div key={item.step} className="reveal-item group relative rounded-2xl bg-white p-6 text-center shadow-sm border border-slate-100 hover:shadow-lg transition-all hover:-translate-y-1">
-                <div className={`absolute -top-4 left-1/2 -translate-x-1/2 flex h-8 w-8 items-center justify-center rounded-full bg-gradient-to-br ${item.color} text-sm font-bold text-white shadow-lg`}>
-                  {item.step}
-                </div>
-                <div className="mb-3 mt-4 flex justify-center">
-                  <item.Icon className="h-10 w-10 text-accent-primary motion-safe:group-hover:scale-110 transition-transform" aria-hidden="true" />
-                </div>
-                <h3 className="mb-2 font-bold text-accent-primary text-lg">{item.title}</h3>
-                <p className="text-sm text-slate-500 leading-relaxed">{item.desc}</p>
-              </div>
-            ))}
-          </div>
-        </div>
-      </section>
 
-      {/* Loyalty Points Section */}
-      <section ref={loyaltyRef} className="reveal bg-gradient-to-br from-amber-50 via-orange-50 to-yellow-50">
-        <div className="mx-auto max-w-6xl px-4 py-14 sm:px-6 sm:py-20">
-          <div className="rounded-3xl bg-gradient-to-r from-amber-500 via-orange-500 to-red-500 p-1">
-            <div className="rounded-3xl bg-white p-8 sm:p-12">
-              <div className="grid items-center gap-8 lg:grid-cols-2">
-                <div>
-                  <span className="mb-4 inline-flex items-center gap-1.5 rounded-full bg-amber-100 px-4 py-1.5 text-xs font-bold text-amber-800 tracking-wide uppercase">
-                    <Gift className="h-3.5 w-3.5" aria-hidden="true" /> Program Loyalty
-                  </span>
-                  <h2 className="text-3xl font-black text-accent-primary sm:text-4xl mb-4">
-                    Kumpulkan Poin,
-                    <br />
-                    <span className="text-accent-emerald">
-                      Dapatkan Reward!
+          <div className="mt-10 grid grid-cols-1 gap-6 md:grid-cols-3">
+            {BOOKING_STEPS.map((step) => {
+              const StepIcon = step.Icon;
+              return (
+                <div
+                  key={step.num}
+                  className="group relative rounded-2xl border border-slate-200 bg-white p-6 shadow-sm transition-all duration-200 hover:-translate-y-1 hover:shadow-lg"
+                >
+                  <div className="flex items-center justify-between">
+                    <div
+                      className={`flex h-12 w-12 items-center justify-center rounded-xl bg-gradient-to-br ${step.accent} text-white shadow-md transition-transform duration-200 group-hover:scale-110`}
+                    >
+                      <StepIcon className="h-6 w-6" aria-hidden="true" />
+                    </div>
+                    <span className="text-3xl font-black text-slate-200 group-hover:text-emerald-200 transition-colors">
+                      {step.num}
                     </span>
-                  </h2>
-                  <p className="text-slate-600 mb-6 leading-relaxed">
-                    Daftar sekarang dan nikmati program loyalty Lapabook!
-                    Setiap transaksi booking lapangan akan mendapatkan poin
-                    yang bisa ditukarkan untuk diskon, bonus jam, bahkan
-                    lapangan gratis!
-                  </p>
-                  <div className="flex flex-col sm:flex-row gap-3">
-                    <Link
-                      href="/register"
-                      className="inline-flex items-center justify-center gap-2 rounded-xl bg-gradient-to-r from-amber-500 to-orange-500 px-8 py-3.5 text-base font-bold text-white shadow-lg transition-all hover:shadow-xl motion-safe:hover:scale-105"
-                    >
-                      <Sparkles className="h-5 w-5" aria-hidden="true" /> Daftar Gratis
-                    </Link>
-                    <Link
-                      href="/login"
-                      className="inline-flex items-center justify-center gap-2 rounded-xl border-2 border-slate-200 px-8 py-3.5 text-base font-semibold text-slate-700 transition-all hover:border-accent-emerald hover:text-accent-primary"
-                    >
-                      Masuk <ArrowRight className="h-4 w-4" aria-hidden="true" />
-                    </Link>
                   </div>
+                  <h3 className="mt-5 text-lg font-extrabold text-slate-900">
+                    {step.title}
+                  </h3>
+                  <p className="mt-2 text-sm leading-relaxed text-slate-600">
+                    {step.desc}
+                  </p>
                 </div>
-                <div className="grid grid-cols-2 gap-4">
-                  {[
-                    { Icon: Trophy,  title: "Bronze",  desc: "1x Poin",   sub: "Member Baru" },
-                    { Icon: Medal,   title: "Silver",  desc: "1.5x Poin", sub: "Spent 500rb+" },
-                    { Icon: Gem,     title: "Gold",    desc: "2x Poin",   sub: "Spent 2jt+" },
-                    { Icon: Diamond, title: "Diamond", desc: "3x Poin",   sub: "Spent 5jt+" },
-                  ].map((tier) => (
-                    <div key={tier.title} className="rounded-2xl border border-slate-100 p-4 text-center hover:shadow-md transition-all hover:-translate-y-1">
-                      <tier.Icon className="mx-auto h-8 w-8 text-amber-600 mb-2" aria-hidden="true" />
-                      <div className="font-bold text-accent-primary">{tier.title}</div>
-                      <div className="text-sm font-semibold text-accent-emerald">{tier.desc}</div>
-                      <div className="text-xs text-slate-400 mt-1">{tier.sub}</div>
-                    </div>
-                  ))}
+              );
+            })}
+          </div>
+
+          {/* 2 Highlight Cards: Mabar & Loyalty */}
+          <div className="mt-10 grid grid-cols-1 gap-6 lg:grid-cols-2">
+            <div className="flex flex-col justify-between rounded-2xl bg-gradient-to-br from-slate-900 to-slate-800 p-6 text-white shadow-lg sm:p-8">
+              <div>
+                <div className="inline-flex items-center gap-2 rounded-full bg-emerald-500/20 px-3 py-1 text-xs font-bold text-emerald-300">
+                  <Users className="h-4 w-4" aria-hidden="true" />
+                  Main Bareng (Mabar)
                 </div>
+                <h3 className="mt-3 text-xl font-black sm:text-2xl">
+                  Kurang orang untuk main? Gabung Mabar saja
+                </h3>
+                <p className="mt-2 text-sm leading-relaxed text-slate-300">
+                  Ikut sesi main bareng yang sudah terjadwal atau buat room mabar sendiri dan patungan biaya lapangan dengan mudah.
+                </p>
+              </div>
+              <div className="mt-6">
+                <Link
+                  href="/mabar"
+                  className="inline-flex min-h-[44px] items-center gap-2 rounded-xl bg-emerald-500 px-5 text-sm font-bold text-slate-950 transition-all hover:bg-emerald-400"
+                >
+                  Lihat Jadwal Mabar
+                  <ArrowRight className="h-4 w-4" aria-hidden="true" />
+                </Link>
+              </div>
+            </div>
+
+            <div className="flex flex-col justify-between rounded-2xl border border-emerald-200 bg-gradient-to-br from-emerald-50 to-teal-50 p-6 shadow-sm sm:p-8">
+              <div>
+                <div className="inline-flex items-center gap-2 rounded-full bg-emerald-600 px-3 py-1 text-xs font-bold text-white">
+                  <Trophy className="h-4 w-4" aria-hidden="true" />
+                  Poin & Member Lapabook
+                </div>
+                <h3 className="mt-3 text-xl font-black text-slate-900 sm:text-2xl">
+                  Kumpulkan poin setiap kali selesai main
+                </h3>
+                <p className="mt-2 text-sm leading-relaxed text-slate-700">
+                  Daftar cepat pakai akun Google tanpa ribet isi form panjang. Poin otomatis bertambah setiap transaksi lunas.
+                </p>
+              </div>
+              <div className="mt-6 flex flex-wrap gap-3">
+                <Link
+                  href="/register"
+                  className="inline-flex min-h-[44px] items-center gap-2 rounded-xl bg-slate-900 px-5 text-sm font-bold text-white transition-all hover:bg-slate-800"
+                >
+                  Daftar Cepat (Google)
+                </Link>
+                <Link
+                  href="/login"
+                  className="inline-flex min-h-[44px] items-center gap-2 rounded-xl border border-slate-300 bg-white px-5 text-sm font-bold text-slate-800 transition-all hover:border-slate-900"
+                >
+                  Masuk Akun
+                </Link>
               </div>
             </div>
           </div>
         </div>
       </section>
 
-      {/* Owner CTA Section */}
-      <section className="bg-slate-50 py-14 sm:py-20">
-        <div className="mx-auto max-w-6xl px-4 sm:px-6">
-          <div className="rounded-3xl bg-gradient-to-r from-accent-primary to-slate-800 p-1">
-            <div className="rounded-3xl bg-white p-8 sm:p-12">
-              <div className="grid items-center gap-8 lg:grid-cols-2">
-                <div>
-                  <span className="mb-4 inline-flex items-center gap-1.5 rounded-full bg-slate-100 px-4 py-1.5 text-xs font-bold text-accent-primary tracking-wide uppercase">
-                    <LayoutDashboard className="h-3.5 w-3.5" aria-hidden="true" /> Untuk Pemilik Lapangan
-                  </span>
-                  <h2 className="text-3xl font-black text-accent-primary sm:text-4xl mb-4">
-                    Daftarkan Venue Anda
-                  </h2>
-                  <p className="text-slate-600 mb-6 leading-relaxed">
-                    Punya lapangan futsal, badminton, basket, atau olahraga lainnya?
-                    Daftarkan venue Anda di Lapabook dan dapatkan akses ke ribuan pemain potensial.
-                    Kelola booking, atur harga, dan lihat statistik venue Anda semuanya di satu tempat.
-                  </p>
-                  <div className="flex flex-col sm:flex-row gap-3">
-                    <Link
-                      href="/dashboard/register"
-                      className="inline-flex items-center justify-center gap-2 rounded-xl bg-gradient-to-r from-accent-primary to-slate-800 px-8 py-3.5 text-base font-bold text-white shadow-lg transition-all hover:shadow-xl motion-safe:hover:scale-105"
+      {/* ── 5. FAQ SINGKAT + MITRA VENUE ── */}
+      <section className="border-t border-slate-200 bg-white py-14 sm:py-20">
+        <div className="wrap grid grid-cols-1 gap-8 lg:grid-cols-12">
+          <div className="lg:col-span-7">
+            <span className="text-xs font-extrabold uppercase tracking-wider text-emerald-700">
+              Pertanyaan Umum
+            </span>
+            <h2 className="mt-1 text-2xl font-black tracking-tight text-slate-900 sm:text-3xl">
+              Hal yang sering ditanyakan
+            </h2>
+
+            <div className="mt-6 space-y-3">
+              {[
+                {
+                  q: "Apakah harus daftar akun dulu sebelum booking?",
+                  a: "Anda bisa daftar atau masuk dalam 1 klik menggunakan akun Google di halaman Login, jadi tidak perlu isi form panjang.",
+                },
+                {
+                  q: "Berapa lama slot booking ditahan saat checkout?",
+                  a: "Slot ditahan 15 menit saat Anda melakukan pembayaran QRIS atau transfer, agar tidak diserobot orang lain.",
+                },
+                {
+                  q: "Bisa bayar DP dulu atau bayar di lapangan?",
+                  a: "Bisa! Anda dapat memilih bayar lunas, DP 50% di muka, atau pelunasan langsung lewat kasir saat tiba di venue.",
+                },
+                {
+                  q: "Bagaimana kalau mau ganti jadwal (reschedule)?",
+                  a: "Jadwal bisa diubah maksimal 72 jam (H-3) sebelum jam main melalui halaman Booking Saya.",
+                },
+              ].map((item, idx) => {
+                const isOpen = openFaq === idx;
+                return (
+                  <div
+                    key={item.q}
+                    className="overflow-hidden rounded-2xl border border-slate-200 bg-slate-50 transition-colors hover:border-emerald-400"
+                  >
+                    <button
+                      type="button"
+                      onClick={() => setOpenFaq(isOpen ? -1 : idx)}
+                      aria-expanded={isOpen}
+                      className="flex min-h-[54px] w-full cursor-pointer items-center justify-between gap-4 px-5 py-3 text-left text-sm font-bold text-slate-900 sm:text-base"
                     >
-                      <Sparkles className="h-5 w-5" aria-hidden="true" /> Daftar Venue Sekarang
-                    </Link>
-                    <Link
-                      href="/dashboard/login"
-                      className="inline-flex items-center justify-center gap-2 rounded-xl border-2 border-slate-200 px-8 py-3.5 text-base font-semibold text-slate-700 transition-all hover:border-accent-emerald hover:text-accent-primary"
-                    >
-                      Masuk ke Dashboard <ArrowRight className="h-4 w-4" aria-hidden="true" />
-                    </Link>
+                      <span>{item.q}</span>
+                      <ChevronDown
+                        className={`h-5 w-5 shrink-0 text-emerald-700 transition-transform duration-200 ${
+                          isOpen ? "rotate-180" : ""
+                        }`}
+                        aria-hidden="true"
+                      />
+                    </button>
+                    {isOpen && (
+                      <div className="border-t border-slate-200 bg-white px-5 py-4 text-sm leading-relaxed text-slate-600">
+                        {item.a}
+                      </div>
+                    )}
                   </div>
-                </div>
-                <div className="grid grid-cols-2 gap-4">
-                  {[
-                    { Icon: BarChart3,  title: "Kelola Booking", desc: "Real-time & otomatis" },
-                    { Icon: TrendingUp, title: "Atur Harga",     desc: "Weekday/Weekend/Holiday" },
-                    { Icon: LayoutDashboard, title: "Lihat Statistik", desc: "Pendapatan & pengunjung" },
-                    { Icon: CloudRain,  title: "Diskon Cuaca",   desc: "Otomatis saat hujan" },
-                  ].map((feature) => (
-                    <div key={feature.title} className="rounded-2xl border border-slate-100 p-4 text-center hover:shadow-md transition-all hover:-translate-y-1">
-                      <feature.Icon className="mx-auto h-8 w-8 text-accent-primary mb-2" aria-hidden="true" />
-                      <div className="font-bold text-accent-primary">{feature.title}</div>
-                      <div className="text-sm text-slate-500 mt-1">{feature.desc}</div>
-                    </div>
-                  ))}
-                </div>
+                );
+              })}
+            </div>
+          </div>
+
+          <div className="lg:col-span-5">
+            <div className="flex h-full flex-col justify-between rounded-2xl border border-slate-200 bg-slate-900 p-6 text-white shadow-xl sm:p-8">
+              <div>
+                <span className="inline-block rounded-full bg-emerald-500/20 px-3 py-1 text-xs font-bold text-emerald-300">
+                  Untuk Pemilik Arena
+                </span>
+                <h3 className="mt-4 text-2xl font-black">
+                  Punya lapangan olahraga? Kelola jadwal lebih rapi di Lapabook
+                </h3>
+                <p className="mt-3 text-sm leading-relaxed text-slate-300">
+                  Atur tarif jam sibuk otomatis, terima booking online & walk-in kasir tanpa jadwal bentrok, dan pantau payout langsung dari dashboard.
+                </p>
+              </div>
+              <div className="mt-6 flex flex-col gap-3 sm:flex-row lg:flex-col">
+                <Link
+                  href="/dashboard/register"
+                  className="inline-flex min-h-[46px] items-center justify-center gap-2 rounded-xl bg-emerald-500 px-5 text-sm font-bold text-slate-950 transition-all hover:bg-emerald-400"
+                >
+                  Daftarkan Arena Anda
+                  <ArrowRight className="h-4 w-4" aria-hidden="true" />
+                </Link>
+                <Link
+                  href="/dashboard/login"
+                  className="inline-flex min-h-[46px] items-center justify-center rounded-xl border border-slate-700 bg-slate-800 px-5 text-sm font-semibold text-white transition-all hover:border-emerald-400"
+                >
+                  Masuk Dashboard & Kasir
+                </Link>
               </div>
             </div>
           </div>
         </div>
       </section>
-
-      {/* FAQ */}
-      <section className="mx-auto max-w-3xl px-4 py-12 sm:px-6">
-        <h2 className="text-center text-2xl font-black text-accent-primary">FAQ</h2>
-        <div className="mt-6 space-y-3">
-          {[
-            { q: "Berapa lama hold booking?", a: "Booking ditahan 15 menit (waiting_payment). Upload bukti bayar sebelum expired, status jadi waiting_verification lalu confirmed setelah verifikasi owner/admin." },
-            { q: "Metode pembayaran apa saja?", a: "Transfer bank + upload bukti. Validasi magic-bytes, max 5MB. Poin loyalty hanya diberikan setelah confirmed." },
-            { q: "Bisa refund / reschedule?", a: "Hubungi CS atau owner venue. Kebijakan refund mengikuti syarat venue masing-masing." },
-            { q: "Bagaimana poin loyalty?", a: "Daftar gratis, kumpulkan poin tiap booking confirmed. Tier Bronze → Diamond dengan multiplier hingga 3x." },
-          ].map(f => (
-            <details key={f.q} className="group rounded-2xl border border-slate-200 bg-white p-4 open:shadow-sm">
-              <summary className="cursor-pointer list-none font-semibold text-accent-primary flex justify-between items-center">{f.q}<ChevronDown className="h-4 w-4 text-slate-400 group-open:rotate-180 transition" aria-hidden="true" /></summary>
-              <p className="mt-2 text-sm text-slate-600 leading-relaxed">{f.a}</p>
-            </details>
-          ))}
-        </div>
-      </section>
-
-      {/* CTA Section */}
-      <section ref={ctaRef} className="reveal bg-accent-primary relative overflow-hidden">
-        <div className="absolute inset-0" aria-hidden="true">
-          <svg className="absolute inset-0 h-full w-full" viewBox="0 0 100 100" preserveAspectRatio="none">
-            <circle cx="80" cy="20" r="20" fill="none" stroke="currentColor" strokeWidth="0.3" className="text-white/10" />
-            <circle cx="20" cy="80" r="15" fill="none" stroke="currentColor" strokeWidth="0.3" className="text-white/10" />
-          </svg>
-        </div>
-        <div className="relative mx-auto max-w-4xl px-4 py-16 text-center sm:py-20">
-          <h2 className="inline-flex items-center gap-3 text-3xl font-black text-white sm:text-4xl">
-            Siap Bermain? <Trophy className="h-8 w-8 text-accent-emerald" aria-hidden="true" />
-          </h2>
-          <p className="mt-4 text-slate-300 text-lg max-w-lg mx-auto">
-            Booking sekarang dan rasakan kemudahan Lapabook. Kumpulkan poin untuk reward eksklusif!
-          </p>
-          <div className="mt-8 flex flex-col sm:flex-row items-center justify-center gap-4">
-            <Link
-              href="/booking"
-              className="inline-flex items-center gap-2 rounded-2xl bg-accent-emerald px-10 py-4 text-lg font-bold text-accent-primary shadow-2xl transition-all hover:brightness-110 motion-safe:hover:scale-105"
-            >
-              <Trophy className="h-5 w-5" aria-hidden="true" /> Mulai Booking
-            </Link>
-            <Link
-              href="/register"
-              className="inline-flex items-center gap-2 rounded-2xl border-2 border-white/40 px-10 py-4 text-lg font-semibold text-white transition-all hover:border-white hover:bg-white/10"
-            >
-              <Gift className="h-5 w-5" aria-hidden="true" /> Daftar & Kumpulkan Poin
-            </Link>
-          </div>
-        </div>
-      </section>
-    </div>
+    </main>
   );
 }

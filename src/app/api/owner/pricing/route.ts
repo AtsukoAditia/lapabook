@@ -87,6 +87,18 @@ export async function PUT(request: NextRequest) {
   }
 
   const adapter = getDatabaseAdapter();
+  const venues = await adapter.getVenuesByOwner(session.ownerId);
+  const venueIds = new Set(venues.map((v) => v.id));
+  const allRules = await adapter.getAllPricingRules();
+  const existingRule = allRules.find((r) => r.id === id);
+  if (!existingRule) {
+    return NextResponse.json({ error: "Aturan harga tidak ditemukan" }, { status: 404 });
+  }
+  const court = await adapter.getCourtById(existingRule.courtId);
+  if (!court || !venueIds.has(court.venueId)) {
+    return NextResponse.json({ error: "Forbidden: aturan harga bukan milik owner" }, { status: 403 });
+  }
+
   await adapter.updatePricingRule(id, { pricePerHour, isActive });
 
   return NextResponse.json({ success: true });
@@ -96,7 +108,7 @@ export async function DELETE(request: NextRequest) {
   const cookieStore = await cookies();
   const token = cookieStore.get(OWNER_TOKEN_NAME)?.value;
   const session = token ? await verifyToken(token) : null;
-  if (!session || session.role !== "owner") {
+  if (!session || session.role !== "owner" || !session.ownerId) {
     return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
   }
 
@@ -107,6 +119,18 @@ export async function DELETE(request: NextRequest) {
   }
 
   const adapter = getDatabaseAdapter();
+  const venues = await adapter.getVenuesByOwner(session.ownerId);
+  const venueIds = new Set(venues.map((v) => v.id));
+  const allRules = await adapter.getAllPricingRules();
+  const existingRule = allRules.find((r) => r.id === id);
+  if (!existingRule) {
+    return NextResponse.json({ error: "Aturan harga tidak ditemukan" }, { status: 404 });
+  }
+  const court = await adapter.getCourtById(existingRule.courtId);
+  if (!court || !venueIds.has(court.venueId)) {
+    return NextResponse.json({ error: "Forbidden: aturan harga bukan milik owner" }, { status: 403 });
+  }
+
   await adapter.deletePricingRule(id);
 
   return NextResponse.json({ success: true });

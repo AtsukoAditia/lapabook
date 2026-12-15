@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
-import { cookies } from "next/headers";
-import { verifyToken, CUSTOMER_TOKEN_NAME } from "@/lib/auth/jwt";
+import { requireAdminMutation, requireOwnerOnly } from "@/lib/auth/guards";
+import { getDatabaseAdapter } from "@/lib/adapters";
+import { getDemoFlashDeals } from "@/lib/demo-data";
 import { Pool } from "pg";
 
 const globalForPg = globalThis as unknown as { __pgPool?: Pool };
@@ -27,19 +28,21 @@ export async function GET(request: Request) {
     sql += " ORDER BY fd.expires_at ASC";
 
     const { rows } = await pool.query(sql, p);
+    if (rows.length === 0) {
+      return NextResponse.json({ success: true, data: getDemoFlashDeals(), isDemo: true });
+    }
     return NextResponse.json({ success: true, data: rows });
   } catch (error) {
     console.error("Flash deals GET error:", error);
-    return NextResponse.json({ error: "Gagal mengambil data" }, { status: 500 });
+    return NextResponse.json({ success: true, data: getDemoFlashDeals(), isDemo: true });
   }
 }
 
 export async function POST(request: Request) {
   try {
-    const cookieStore = await cookies();
-    const token = cookieStore.get(CUSTOMER_TOKEN_NAME)?.value;
-    const session = token ? await verifyToken(token) : null;
-    if (!session || !["admin", "super_admin", "owner"].includes(session.role)) {
+    const adminSession = await requireAdminMutation();
+    const ownerSession = !adminSession ? await requireOwnerOnly() : null;
+    if (!adminSession && !ownerSession) {
       return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
     }
 
@@ -48,6 +51,15 @@ export async function POST(request: Request) {
 
     if (!courtId || !slotDate || !startTime || !endTime || !discountPercent) {
       return NextResponse.json({ error: "Data tidak lengkap" }, { status: 400 });
+    }
+
+    if (ownerSession) {
+      const adapter = getDatabaseAdapter();
+      const venues = await adapter.getVenuesByOwner(ownerSession.ownerId);
+      const court = await adapter.getCourtById(courtId);
+      if (!court || !venues.some((v) => v.id === court.venueId)) {
+        return NextResponse.json({ error: "Lapangan bukan milik Anda" }, { status: 403 });
+      }
     }
 
     const dealPrice = originalPrice * (1 - discountPercent / 100);

@@ -1,19 +1,9 @@
 import { NextResponse, type NextRequest } from "next/server";
-import { cookies } from "next/headers";
-import { verifyToken, ADMIN_TOKEN_NAME } from "@/lib/auth/jwt";
+import { requireAdminMutation, requireAdminRole } from "@/lib/auth/guards";
 import { getDatabaseAdapter } from "@/lib/adapters";
 
-async function getAdminSession() {
-  const cookieStore = await cookies();
-  const token = cookieStore.get(ADMIN_TOKEN_NAME)?.value;
-  if (!token) return null;
-  const session = await verifyToken(token);
-  if (!session || (session.role !== "admin" && session.role !== "super_admin" && session.role !== "staff")) return null;
-  return session;
-}
-
 export async function GET() {
-  const session = await getAdminSession();
+  const session = await requireAdminRole();
   if (!session) return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
   try {
     const adapter = getDatabaseAdapter();
@@ -26,8 +16,8 @@ export async function GET() {
 }
 
 export async function POST(request: NextRequest) {
-  const session = await getAdminSession();
-  if (!session) return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
+  const session = await requireAdminMutation();
+  if (!session) return NextResponse.json({ error: "Forbidden" }, { status: 403 });
   try {
     const body = await request.json();
     const name = String(body.name ?? "").trim();
@@ -46,8 +36,8 @@ export async function POST(request: NextRequest) {
 }
 
 export async function PATCH(request: NextRequest) {
-  const session = await getAdminSession();
-  if (!session) return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
+  const session = await requireAdminMutation();
+  if (!session) return NextResponse.json({ error: "Forbidden" }, { status: 403 });
   try {
     const body = await request.json();
     const id = String(body.id ?? "").trim();
@@ -70,8 +60,8 @@ export async function PATCH(request: NextRequest) {
 }
 
 export async function DELETE(request: NextRequest) {
-  const session = await getAdminSession();
-  if (!session) return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
+  const session = await requireAdminMutation();
+  if (!session) return NextResponse.json({ error: "Forbidden" }, { status: 403 });
   try {
     const { searchParams } = new URL(request.url);
     const id = searchParams.get("id") ?? "";

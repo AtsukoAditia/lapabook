@@ -1,6 +1,5 @@
 import { NextResponse } from "next/server";
-import { cookies } from "next/headers";
-import { verifyToken, OWNER_TOKEN_NAME } from "@/lib/auth/jwt";
+import { requireOwnerOnly, requireOwnerScope } from "@/lib/auth/guards";
 import { getDatabaseAdapter } from "@/lib/adapters";
 import { Pool } from "pg";
 
@@ -17,22 +16,22 @@ function slugify(text: string): string {
 
 export async function GET() {
   try {
-    const cookieStore = await cookies();
-    const token = cookieStore.get(OWNER_TOKEN_NAME)?.value;
-    if (!token) return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
-
-    const session = await verifyToken(token);
-    if (!session || session.role !== "owner" || !session.ownerId) {
+    const session = await requireOwnerScope();
+    if (!session) {
       return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
     }
 
     const adapter = getDatabaseAdapter();
 
-    // Get owner's venues
-    const venues = await adapter.getVenuesByOwner(session.ownerId);
+    // Get owner's venues (scoped to assignedVenueIds for venue_staff)
+    const allOwnerVenues = await adapter.getVenuesByOwner(session.ownerId);
+    const venues =
+      session.role === "venue_staff"
+        ? allOwnerVenues.filter((v) => session.venueIds.includes(v.id))
+        : allOwnerVenues;
     const venueIds = new Set(venues.map(v => v.id));
 
-    // Get all courts and filter by owner's venues
+    // Get all courts and filter by accessible venues
     const allCourts = await adapter.getAllCourts();
     const ownerCourts = allCourts.filter(c => venueIds.has(c.venueId));
 
@@ -45,12 +44,8 @@ export async function GET() {
 
 export async function POST(request: Request) {
   try {
-    const cookieStore = await cookies();
-    const token = cookieStore.get(OWNER_TOKEN_NAME)?.value;
-    if (!token) return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
-
-    const session = await verifyToken(token);
-    if (!session || session.role !== "owner" || !session.ownerId) {
+    const session = await requireOwnerOnly();
+    if (!session) {
       return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
     }
 
@@ -98,12 +93,8 @@ export async function POST(request: Request) {
 
 export async function PATCH(request: Request) {
   try {
-    const cookieStore = await cookies();
-    const token = cookieStore.get(OWNER_TOKEN_NAME)?.value;
-    if (!token) return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
-
-    const session = await verifyToken(token);
-    if (!session || session.role !== "owner" || !session.ownerId) {
+    const session = await requireOwnerOnly();
+    if (!session) {
       return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
     }
 

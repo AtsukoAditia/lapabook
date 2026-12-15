@@ -24,12 +24,25 @@ export async function POST(
 
     const booking = await adapter.getBookingByCode(code).catch(() => null);
     if (!booking) return NextResponse.json({ error: "Booking tidak ditemukan" }, { status: 404 });
-    if (booking.userId && booking.userId !== session.userId) {
+    if (!booking.userId || booking.userId !== session.userId) {
       return NextResponse.json({ error: "Forbidden" }, { status: 403 });
+    }
+    if (
+      !["confirmed", "paid"].includes(booking.bookingStatus) ||
+      !["paid", "dp_paid"].includes(booking.paymentStatus)
+    ) {
+      return NextResponse.json(
+        { error: "Hanya booking yang sudah terkonfirmasi/dibayar yang dapat dibuka ke Mabar Publik." },
+        { status: 400 },
+      );
     }
 
     const maxPlayers = Math.max(2, Math.min(30, Number(body.maxPlayers ?? 10)));
-    const pricePerPerson = Math.ceil(booking.totalPrice / maxPlayers);
+    const rawPricePerPerson = Number(body.pricePerPerson);
+    const pricePerPerson =
+      Number.isFinite(rawPricePerPerson) && rawPricePerPerson > 0
+        ? Math.round(rawPricePerPerson)
+        : Math.ceil(booking.totalPrice / maxPlayers);
     const scheduledAt = toScheduledAt(booking.bookingDate, booking.startTime);
 
     const game = await adapter.createPickupGame({

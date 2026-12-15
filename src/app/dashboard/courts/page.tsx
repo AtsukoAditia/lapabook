@@ -43,6 +43,7 @@ export default function OwnerCourtsPage() {
   const [courts, setCourts] = useState<Court[]>([]);
   const [sports, setSports] = useState<Sport[]>([]);
   const [venues, setVenues] = useState<Venue[]>([]);
+  const [isStaff, setIsStaff] = useState(false);
   const [loading, setLoading] = useState(true);
   const [filterVenue, setFilterVenue] = useState("all");
   const [filterSport, setFilterSport] = useState("all");
@@ -65,11 +66,13 @@ export default function OwnerCourtsPage() {
       fetch("/api/owner/courts").then((r) => r.json()),
       fetch("/api/owner/venues").then((r) => r.json()),
       fetch("/api/sports").then((r) => r.json()),
+      fetch("/api/auth/owner/session").then((r) => r.json()).catch(() => ({})),
     ])
-      .then(([courtsData, venuesData, sportsData]) => {
+      .then(([courtsData, venuesData, sportsData, sessionData]) => {
         setCourts(courtsData.courts ?? []);
         setVenues(venuesData.venues ?? []);
         setSports(sportsData.sports ?? []);
+        setIsStaff(sessionData?.user?.role === "venue_staff");
       })
       .catch(() => {})
       .finally(() => setLoading(false));
@@ -200,14 +203,18 @@ export default function OwnerCourtsPage() {
       <div className="flex items-center justify-between">
         <div>
           <h1 className="text-2xl font-black text-gray-900">Lapangan</h1>
-          <p className="text-gray-500 text-sm mt-1">Kelola lapangan di semua venue Anda</p>
+          <p className="text-gray-500 text-sm mt-1">
+            {isStaff ? "Daftar lapangan pada venue yang ditugaskan" : "Kelola lapangan di semua venue Anda"}
+          </p>
         </div>
-        <button
-          onClick={() => setShowModal(true)}
-          className="inline-flex items-center gap-2 bg-emerald-600 text-white px-5 py-2.5 rounded-xl text-sm font-bold hover:bg-emerald-700 transition-colors"
-        >
-          + Tambah Lapangan
-        </button>
+        {!isStaff && (
+          <button
+            onClick={() => setShowModal(true)}
+            className="inline-flex items-center gap-2 bg-emerald-600 text-white px-5 py-2.5 rounded-xl text-sm font-bold hover:bg-emerald-700 transition-colors"
+          >
+            + Tambah Lapangan
+          </button>
+        )}
       </div>
 
       {/* Stats */}
@@ -310,19 +317,21 @@ export default function OwnerCourtsPage() {
                   <p className="flex items-center gap-1.5"><Wallet aria-hidden={true} className="h-4 w-4" /> Rp {court.basePrice.toLocaleString("id-ID")} / jam</p>
                 </div>
 
-                <div className="flex items-center gap-2">
-                  <button
-                    onClick={() => handleToggleActive(court.id, court.isActive)}
-                    disabled={actionLoading === court.id}
-                    className={`flex-1 px-4 py-2 text-sm font-medium rounded-lg transition-colors disabled:opacity-50 ${
-                      court.isActive
-                        ? "bg-gray-100 text-gray-700 hover:bg-gray-200"
-                        : "bg-emerald-100 text-emerald-700 hover:bg-emerald-200"
-                    }`}
-                  >
-                    {actionLoading === court.id ? "..." : court.isActive ? "Nonaktifkan" : "Aktifkan"}
-                  </button>
-                </div>
+                {!isStaff && (
+                  <div className="flex items-center gap-2">
+                    <button
+                      onClick={() => handleToggleActive(court.id, court.isActive)}
+                      disabled={actionLoading === court.id}
+                      className={`flex-1 px-4 py-2 text-sm font-medium rounded-lg transition-colors disabled:opacity-50 ${
+                        court.isActive
+                          ? "bg-gray-100 text-gray-700 hover:bg-gray-200"
+                          : "bg-emerald-100 text-emerald-700 hover:bg-emerald-200"
+                      }`}
+                    >
+                      {actionLoading === court.id ? "..." : court.isActive ? "Nonaktifkan" : "Aktifkan"}
+                    </button>
+                  </div>
+                )}
               </div>
             );
           })}

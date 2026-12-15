@@ -11,9 +11,10 @@ type Props = {
   searchParams: Promise<{ court?: string }>;
 };
 
-const fmtTime = (t: string) => {
-  const parts = t.split(":");
-  return `${parts[0]}:${parts[1]}`;
+const fmtTime = (t?: string | null) => {
+  if (!t) return "08:00";
+  const parts = String(t).split(":");
+  return parts.length >= 2 ? `${parts[0]}:${parts[1]}` : String(t);
 };
 
 export async function generateMetadata({ params }: Props): Promise<Metadata> {
@@ -39,7 +40,7 @@ export default async function VenuePage({ params, searchParams }: Props) {
   const { court: courtSlug } = await searchParams;
   const adapter = getDatabaseAdapter();
 
-  let venue = await adapter.getVenueById(venueId);
+  const venue = await adapter.getVenueById(venueId);
 
   // Canonical by id — slug URL 308 → /venue/{id}
   if (!venue) {
@@ -97,9 +98,11 @@ export default async function VenuePage({ params, searchParams }: Props) {
                     {venue.phone}
                   </a>
                 )}
-                <span className="inline-flex items-center gap-1.5 rounded-full bg-accent-emerald px-3 py-1.5 font-bold">
-                  <Star className="h-3.5 w-3.5 fill-white" aria-hidden="true" /> 4.8
-                </span>
+                {venue.avgRating && venue.reviewCount ? (
+                  <span className="inline-flex items-center gap-1.5 rounded-full bg-accent-emerald px-3 py-1.5 font-bold">
+                    <Star className="h-3.5 w-3.5 fill-white" aria-hidden="true" /> {Number(venue.avgRating).toFixed(1)} ({venue.reviewCount})
+                  </span>
+                ) : null}
               </div>
             </div>
             {minPrice > 0 && (
@@ -133,8 +136,8 @@ export default async function VenuePage({ params, searchParams }: Props) {
         <VenueBookingClient
           venueId={venue.id}
           venueSlug={venue.slug}
-          openTime={venue.openTime}
-          closeTime={venue.closeTime}
+          openTime={venue.openTime || "08:00"}
+          closeTime={venue.closeTime || "22:00"}
           courts={activeCourts}
           sports={sports}
           initialCourtId={initialCourt?.id}

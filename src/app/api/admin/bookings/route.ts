@@ -1,15 +1,11 @@
 import { NextResponse } from "next/server";
-import { cookies } from "next/headers";
-import { verifyToken, ADMIN_TOKEN_NAME } from "@/lib/auth/jwt";
+import { requireAdminRole } from "@/lib/auth/guards";
 import { getDatabaseAdapter } from "@/lib/adapters";
 
 export async function GET(request: Request) {
   try {
-    const cookieStore = await cookies();
-    const token = cookieStore.get(ADMIN_TOKEN_NAME)?.value;
-    if (!token) return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
-    const session = await verifyToken(token);
-    if (!session || !["admin", "super_admin"].includes(session.role)) {
+    const session = await requireAdminRole();
+    if (!session) {
       return NextResponse.json({ error: "Forbidden" }, { status: 403 });
     }
 

@@ -1,4 +1,5 @@
 import { NextResponse } from "next/server";
+import { requireAdminRole } from "@/lib/auth/guards";
 import { Pool } from "pg";
 
 const globalForPg = globalThis as unknown as { __pgPool?: Pool };
@@ -7,6 +8,9 @@ if (!globalForPg.__pgPool) globalForPg.__pgPool = pool;
 
 export async function GET() {
   try {
+    const session = await requireAdminRole();
+    if (!session) return NextResponse.json({ error: "Forbidden" }, { status: 403 });
+
     const { rows } = await pool.query(
       `SELECT * FROM bookings WHERE payment_status = 'waiting_confirmation' ORDER BY created_at DESC`
     );

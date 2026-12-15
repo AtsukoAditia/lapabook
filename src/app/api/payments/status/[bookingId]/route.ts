@@ -1,7 +1,9 @@
 import { NextRequest, NextResponse } from "next/server";
 import { cookies } from "next/headers";
-import { verifyToken, CUSTOMER_TOKEN_NAME } from "@/lib/auth/jwt";
+import { verifyToken, ADMIN_TOKEN_NAME, CUSTOMER_TOKEN_NAME } from "@/lib/auth/jwt";
 import { getDatabaseAdapter } from "@/lib/adapters";
+
+const ADMIN_ROLES = new Set(["admin", "super_admin", "ops_admin", "superadmin", "staff"]);
 
 export async function GET(
   _request: NextRequest,
@@ -9,14 +11,17 @@ export async function GET(
 ) {
   try {
     const cookieStore = await cookies();
-    const token = cookieStore.get(CUSTOMER_TOKEN_NAME)?.value;
-    if (!token) {
-      return NextResponse.json({ error: "Silakan login terlebih dahulu." }, { status: 401 });
-    }
+    const customerToken = cookieStore.get(CUSTOMER_TOKEN_NAME)?.value;
+    const adminToken = cookieStore.get(ADMIN_TOKEN_NAME)?.value;
 
-    const session = await verifyToken(token);
-    if (!session || (session.role !== "customer" && session.role !== "admin" && session.role !== "super_admin")) {
-      return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
+    const customerSession = customerToken ? await verifyToken(customerToken) : null;
+    const adminSession = adminToken ? await verifyToken(adminToken) : null;
+
+    const isAdmin = Boolean(adminSession && ADMIN_ROLES.has(adminSession.role));
+    const isCustomer = customerSession?.role === "customer";
+
+    if (!isAdmin && !isCustomer) {
+      return NextResponse.json({ error: "Silakan login terlebih dahulu." }, { status: 401 });
     }
 
     const { bookingId } = await params;
@@ -27,11 +32,8 @@ export async function GET(
       return NextResponse.json({ error: "Booking tidak ditemukan." }, { status: 404 });
     }
 
-    // IDOR fix: customer cuma boleh cek booking miliknya; admin/super_admin full access.
-    // Guest booking (userId kosong) tidak bisa diverifikasi kepemilikan → 403, kecuali admin.
-    const isAdmin = session.role === "admin" || session.role === "super_admin";
     if (!isAdmin) {
-      if (!booking.userId || booking.userId !== session.userId) {
+      if (!booking.userId || booking.userId !== customerSession!.userId) {
         return NextResponse.json({ error: "Forbidden." }, { status: 403 });
       }
     }

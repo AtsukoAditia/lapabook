@@ -14,10 +14,27 @@ const font = Atkinson_Hyperlegible({ subsets: ["latin"], weight: ["400", "700"] 
 const mono = JetBrains_Mono({ subsets: ["latin"], weight: ["400", "700"], variable: "--font-mono" });
 
 export const metadata: Metadata = {
-  title: "Lapabook — Booking Lapangan Olahraga",
+  title: "Lapabook: Booking lapangan olahraga untuk tim dan pemain",
   description:
-    "Booking lapangan olahraga lebih cepat, rapi, dan mobile friendly. Futsal, badminton, padel, tenis, basket, dan minisoccer.",
+    "Pesan lapangan futsal, badminton, padel, tenis, basket, dan minisoccer dengan jadwal real-time, hold 15 menit, dan pembayaran aman.",
   manifest: "/manifest.json",
+  icons: {
+    icon: "/icons/icon-192.png",
+    apple: "/icons/icon-192.png",
+  },
+  openGraph: {
+    title: "Lapabook: Booking lapangan olahraga untuk tim dan pemain",
+    description:
+      "Pesan lapangan futsal, badminton, padel, tenis, basket, dan minisoccer dengan jadwal real-time dan pembayaran aman.",
+    type: "website",
+    images: [{ url: "/icons/icon-512.png" }],
+  },
+  twitter: {
+    card: "summary_large_image",
+    title: "Lapabook: Booking lapangan olahraga untuk tim dan pemain",
+    description:
+      "Pesan lapangan futsal, badminton, padel, tenis, basket, dan minisoccer dengan jadwal real-time.",
+  },
   appleWebApp: {
     capable: true,
     statusBarStyle: "default",
@@ -32,7 +49,6 @@ export const viewport: Viewport = {
   themeColor: "#0f172a",
   width: "device-width",
   initialScale: 1,
-  maximumScale: 1,
 };
 
 export default function RootLayout({
@@ -41,8 +57,10 @@ export default function RootLayout({
   children: React.ReactNode;
 }>) {
   return (
-    <html lang="id">
+    <html lang="id" data-type="software" data-radius="soft" data-buttons="solid">
       <head>
+        <meta name="page-type" content="software" />
+        <meta name="site-kind" content="software" />
         <link rel="apple-touch-icon" href="/icons/icon-192.png" />
         <meta name="apple-mobile-web-app-capable" content="yes" />
         <meta name="apple-mobile-web-app-status-bar-style" content="default" />

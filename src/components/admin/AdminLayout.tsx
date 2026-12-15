@@ -35,7 +35,7 @@ interface AdminSession {
   email: string;
 }
 
-const navItems: { href: string; label: string; icon: LucideIcon }[] = [
+const navItems: { href: string; label: string; icon: LucideIcon; superadminOnly?: boolean }[] = [
   { href: "/admin", label: "Dashboard", icon: BarChart3 },
   { href: "/admin/sports", label: "Olahraga", icon: Volleyball },
   { href: "/admin/bookings", label: "Booking", icon: ClipboardList },
@@ -43,15 +43,20 @@ const navItems: { href: string; label: string; icon: LucideIcon }[] = [
   { href: "/admin/courts", label: "Lapangan", icon: Building2 },
   { href: "/admin/owners", label: "Owner", icon: User },
   { href: "/admin/venues", label: "Venue Approval", icon: Building },
+  { href: "/admin/iklan", label: "Iklan Venue", icon: TrendingUp },
+  { href: "/admin/turnamen", label: "Turnamen", icon: Volleyball },
   { href: "/admin/pricing", label: "Harga", icon: Wallet },
-  { href: "/admin/seo", label: "SEO", icon: Search },
-  { href: "/admin/cms", label: "CMS", icon: FileText },
+  { href: "/admin/seo", label: "SEO", icon: Search, superadminOnly: true },
+  { href: "/admin/cms", label: "CMS", icon: FileText, superadminOnly: true },
   { href: "/admin/analytics", label: "Analytics", icon: TrendingUp },
-  { href: "/admin/commission", label: "Komisi", icon: Landmark },
+  { href: "/admin/commission", label: "Komisi", icon: Landmark, superadminOnly: true },
   { href: "/admin/payouts", label: "Payout", icon: CreditCard },
   { href: "/admin/customers", label: "Pelanggan", icon: Users },
-  { href: "/admin/settings", label: "Pengaturan", icon: Settings },
+  { href: "/admin/settings", label: "Pengaturan", icon: Settings, superadminOnly: true },
 ];
+
+const ADMIN_ROLES = ["admin", "super_admin", "staff", "ops_admin", "superadmin"];
+const RESTRICTED_ADMIN_ROLES = new Set(["staff", "ops_admin"]);
 
 export default function AdminLayout({ children }: AdminLayoutProps) {
   const pathname = usePathname();
@@ -64,12 +69,11 @@ export default function AdminLayout({ children }: AdminLayoutProps) {
     if (pathname === "/admin/login") return;
 
     let cancelled = false;
-    fetch("/api/auth/session")
+    fetch("/api/auth/session?context=admin")
       .then((res) => res.json())
       .then((data) => {
         if (cancelled) return;
-        const adminRoles = ["admin", "super_admin", "staff"];
-        if (!data.user || !adminRoles.includes(data.user.role)) {
+        if (!data.user || !ADMIN_ROLES.includes(data.user.role)) {
           router.push("/admin/login");
         } else {
           setSession(data.user);
@@ -126,11 +130,17 @@ export default function AdminLayout({ children }: AdminLayoutProps) {
                 <Zap className="h-4 w-4 text-white" aria-hidden={true} />
               </div>
               <span className="text-lg font-black text-white hidden sm:block">
-                Lapang<span className="text-emerald-400">in</span>
+                Lapa<span className="text-emerald-400">book</span>
               </span>
             </Link>
             <span className="text-xs font-semibold text-emerald-400 bg-emerald-400/10 px-2 py-1 rounded-full">
-              ADMIN
+              {session?.role === "superadmin" || session?.role === "super_admin"
+                ? "SUPERADMIN"
+                : session?.role === "ops_admin"
+                  ? "OPS ADMIN"
+                  : session?.role === "staff"
+                    ? "STAFF"
+                    : "ADMIN"}
             </span>
           </div>
           <div className="flex items-center gap-4">
@@ -164,7 +174,9 @@ export default function AdminLayout({ children }: AdminLayoutProps) {
           <nav className="hidden lg:block w-56 shrink-0">
             <div className="bg-white rounded-2xl shadow-sm border border-gray-100 p-3 sticky top-24">
               <ul className="space-y-1">
-                {navItems.map((item) => {
+                {navItems
+                  .filter((item) => !item.superadminOnly || !session || !RESTRICTED_ADMIN_ROLES.has(session.role))
+                  .map((item) => {
                   const isActive =
                     pathname === item.href ||
                     (item.href !== "/admin" &&
@@ -201,7 +213,9 @@ export default function AdminLayout({ children }: AdminLayoutProps) {
               <nav className="fixed left-0 top-16 bottom-0 w-64 bg-white z-50 lg:hidden shadow-2xl overflow-y-auto">
                 <div className="p-3">
                   <ul className="space-y-1">
-                    {navItems.map((item) => {
+                    {navItems
+                      .filter((item) => !item.superadminOnly || !session || !RESTRICTED_ADMIN_ROLES.has(session.role))
+                      .map((item) => {
                       const isActive =
                         pathname === item.href ||
                         (item.href !== "/admin" &&

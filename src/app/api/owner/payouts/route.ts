@@ -1,5 +1,4 @@
 import { NextResponse } from "next/server";
-import { OWNER_TOKEN_NAME } from "@/lib/auth/jwt";
 import { requireOwnerOnly } from "@/lib/auth/guards";
 import { Pool } from "pg";
 
@@ -7,9 +6,10 @@ const globalForPg = globalThis as unknown as { __pgPoolOwnerPayouts?: Pool };
 const pool = globalForPg.__pgPoolOwnerPayouts ?? new Pool({ connectionString: process.env.DATABASE_URL });
 if (!globalForPg.__pgPoolOwnerPayouts) globalForPg.__pgPoolOwnerPayouts = pool;
 
-// available = SUM owner_payout booking paid milik venue owner MINUS sum payouts approved/paid
-async function getBalance(ownerId: string) {
-  const { rows } = await pool.query(
+// available = SUM owner_payout booking paid milik venue owner MINUS payouts approved/paid/requested
+async function getBalance(ownerId: string, client?: { query: Pool["query"] }) {
+  const db = client ?? pool;
+  const { rows } = await db.query(
     `WITH owner_venues AS (
        SELECT id FROM venues WHERE owner_id = $1
      )
@@ -26,7 +26,8 @@ async function getBalance(ownerId: string) {
   const r = rows[0];
   const earned = Number(r.earned);
   const settled = Number(r.settled);
-  return { earned, settled, pending: Number(r.pending), available: earned - settled };
+  const pending = Number(r.pending);
+  return { earned, settled, pending, available: Math.max(0, earned - settled - pending) };
 }
 
 export async function GET() {
@@ -79,17 +80,29 @@ export async function POST(request: Request) {
       if (rows.length === 0) return NextResponse.json({ error: "Venue bukan milik Anda" }, { status: 403 });
     }
 
-    const balance = await getBalance(ownerId);
-    if (amount > balance.available) {
-      return NextResponse.json({ error: "Nominal melebihi saldo tersedia" }, { status: 400 });
-    }
+    const client = await pool.connect();
+    try {
+      await client.query("BEGIN");
+      await client.query("SELECT id FROM venue_owners WHERE id = $1 FOR UPDATE", [ownerId]);
+      const balance = await getBalance(ownerId, client);
+      if (amount > balance.available) {
+        await client.query("ROLLBACK");
+        return NextResponse.json({ error: "Nominal melebihi saldo tersedia" }, { status: 400 });
+      }
 
-    const id = `po-${crypto.randomUUID().slice(0, 8)}`;
-    await pool.query(
-      `INSERT INTO payouts (id, owner_id, venue_id, amount, status)
-       VALUES ($1, $2, $3, $4, 'requested')`,
-      [id, ownerId, venueId, amount]);
-    return NextResponse.json({ ok: true, id }, { status: 201 });
+      const id = `po-${crypto.randomUUID().slice(0, 8)}`;
+      await client.query(
+        `INSERT INTO payouts (id, owner_id, venue_id, amount, status)
+         VALUES ($1, $2, $3, $4, 'requested')`,
+        [id, ownerId, venueId, amount]);
+      await client.query("COMMIT");
+      return NextResponse.json({ ok: true, id }, { status: 201 });
+    } catch (e) {
+      await client.query("ROLLBACK").catch(() => {});
+      throw e;
+    } finally {
+      client.release();
+    }
   } catch (error) {
     console.error("Owner payout request error:", error);
     return NextResponse.json({ error: "Gagal mengajukan penarikan" }, { status: 500 });

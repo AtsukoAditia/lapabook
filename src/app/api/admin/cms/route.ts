@@ -1,21 +1,11 @@
 import { NextRequest, NextResponse } from "next/server";
-import { cookies } from "next/headers";
-import { verifyToken, ADMIN_TOKEN_NAME } from "@/lib/auth/jwt";
+import { requireAdminRole, requireSuperadmin } from "@/lib/auth/guards";
 import { getAllCmsPages, updateCmsPage, CMS_KEYS } from "@/lib/cms";
 import { logAudit } from "@/lib/audit";
 
-async function requireAdmin() {
-  const cookieStore = await cookies();
-  const token = cookieStore.get(ADMIN_TOKEN_NAME)?.value;
-  if (!token) return null;
-  const session = await verifyToken(token);
-  if (!session || !["admin", "super_admin"].includes(session.role)) return null;
-  return session;
-}
-
 export async function GET() {
   try {
-    const session = await requireAdmin();
+    const session = await requireAdminRole();
     if (!session) return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
 
     const pages = await getAllCmsPages();
@@ -28,8 +18,8 @@ export async function GET() {
 
 export async function PUT(request: NextRequest) {
   try {
-    const session = await requireAdmin();
-    if (!session) return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
+    const session = await requireSuperadmin();
+    if (!session) return NextResponse.json({ error: "Hanya superadmin" }, { status: 403 });
 
     const body = await request.json();
     const { key, title, body: pageBody } = body;
@@ -47,7 +37,7 @@ export async function PUT(request: NextRequest) {
 
     logAudit(
       session.userId || session.email || "admin",
-      session.role,
+      "superadmin",
       "update_cms",
       "cms_content",
       key,

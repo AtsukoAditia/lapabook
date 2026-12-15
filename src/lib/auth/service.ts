@@ -28,6 +28,13 @@ export async function authenticateAdmin(
   const admin = await adapter.authenticateAdmin(email, password);
   if (!admin) return null;
   if (!verifyPassword(password, admin.passwordHash)) return null;
+
+  // Isolasi Portal: akun venue_owner tidak boleh masuk ke portal admin Lapabook
+  const linkedOwner = await adapter.getVenueOwnerByAdminId(admin.id).catch(() => null);
+  if (linkedOwner && admin.role === "admin") {
+    return null;
+  }
+
   return admin;
 }
 
@@ -110,6 +117,43 @@ export async function getCustomerById(id: string): Promise<CustomerPublic | null
 export async function getCustomerByEmail(email: string): Promise<Customer | null> {
   const adapter = getDatabaseAdapter();
   return adapter.getCustomerByEmail(email);
+}
+
+export async function authenticateOrRegisterGoogleCustomer(data: {
+  email: string;
+  name: string;
+  avatar?: string;
+}): Promise<CustomerPublic> {
+  const adapter = getDatabaseAdapter();
+  const email = data.email.toLowerCase().trim();
+  const existing = await adapter.getCustomerByEmail(email);
+
+  if (existing) {
+    if (!existing.isActive) {
+      throw new Error("Akun Anda dinonaktifkan");
+    }
+    if ("updateCustomerLastLogin" in adapter && typeof adapter.updateCustomerLastLogin === "function") {
+      await (adapter as { updateCustomerLastLogin: (id: string) => Promise<void> }).updateCustomerLastLogin(existing.id);
+    }
+    return {
+      id: existing.id,
+      name: existing.name,
+      email: existing.email,
+      phone: existing.phone,
+      avatar: existing.avatar || data.avatar,
+      loyaltyPoints: existing.loyaltyPoints,
+      loyaltyTier: getLoyaltyTier(existing.loyaltyPoints),
+      totalSpent: existing.totalSpent,
+      memberSince: existing.memberSince,
+    };
+  }
+
+  return adapter.registerCustomer({
+    name: data.name.trim() || email.split("@")[0],
+    email,
+    phone: "",
+    passwordHash: hashPassword(crypto.randomUUID()),
+  });
 }
 
 // ─── Loyalty Points ──────────────────────────────────────────────────────────
@@ -231,6 +275,13 @@ export async function registerOwner(data: {
   return { adminId, ownerId };
 }
 
+export class OwnerStatusError extends Error {
+  constructor(message: string, public readonly status: string) {
+    super(message);
+    this.name = "OwnerStatusError";
+  }
+}
+
 export async function authenticateOwner(
   email: string,
   password: string,
@@ -246,7 +297,15 @@ export async function authenticateOwner(
 
   // Only allow active owners
   if (owner.status !== "active") {
-    throw new Error(`Akun owner belum aktif. Status: ${owner.status}`);
+    const labelMap: Record<string, string> = {
+      pending_review: "Akun owner masih menunggu persetujuan tim Lapabook.",
+      suspended: "Akun owner sedang ditangguhkan. Hubungi dukungan Lapabook.",
+      rejected: "Pendaftaran akun owner ditolak.",
+    };
+    throw new OwnerStatusError(
+      labelMap[owner.status] ?? `Akun owner belum aktif (status: ${owner.status}).`,
+      owner.status,
+    );
   }
 
   return { admin, ownerId: owner.id };

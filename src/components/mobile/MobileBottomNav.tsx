@@ -23,10 +23,10 @@ export default function MobileBottomNav() {
   return (
     <nav
       aria-label="Navigasi utama"
-      className="fixed inset-x-0 bottom-0 z-40 border-t border-slate-200 bg-white/95 backdrop-blur md:hidden"
+      className="actionbar fixed inset-x-0 bottom-0 z-40 w-full max-w-full overflow-hidden border-t border-slate-200 bg-white md:hidden"
       style={{ paddingBottom: "env(safe-area-inset-bottom)" }}
     >
-      <div className="grid grid-cols-5">
+      <div className="grid w-full grid-cols-5">
         {ITEMS.map(({ href, label, Icon }) => {
           const active = href === "/" ? pathname === "/" : pathname.startsWith(href);
           return (
@@ -34,12 +34,12 @@ export default function MobileBottomNav() {
               key={href}
               href={href}
               aria-current={active ? "page" : undefined}
-              className={`flex min-h-[64px] cursor-pointer flex-col items-center justify-center gap-1 text-[11px] font-medium transition ${
-                active ? "text-accent-primary" : "text-slate-500 hover:text-slate-800"
+              className={`flex min-h-[56px] min-w-0 cursor-pointer flex-col items-center justify-center gap-0.5 px-0.5 text-[10px] font-semibold transition ${
+                active ? "text-accent-primary" : "text-slate-600 hover:text-slate-900"
               }`}
             >
-              <Icon className="h-5 w-5" aria-hidden={true} />
-              {label}
+              <Icon className="h-5 w-5 shrink-0" aria-hidden={true} />
+              <span className="max-w-full truncate">{label}</span>
             </Link>
           );
         })}

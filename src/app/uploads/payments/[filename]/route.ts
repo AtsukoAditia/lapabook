@@ -49,31 +49,34 @@ export async function GET(
       return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
     }
 
-    // Admin/super_admin: full access
-    const isAdmin =
-      admin && (admin.role === "admin" || admin.role === "super_admin");
+    // Admin / superadmin / ops_admin / staff: full access
+    const isAdmin = Boolean(
+      admin && ["admin", "super_admin", "ops_admin", "superadmin", "staff"].includes(admin.role),
+    );
 
     if (!isAdmin) {
       // Cari booking yang punya proof ini — indexed lookup (Sprint 1.4)
       const adapter = getDatabaseAdapter();
       const booking = await adapter.getBookingByProofUrl(filename);
       if (!booking) {
-        // File yatim (proof ada, booking sudah terhapus/URL beda) → hanya admin
         return NextResponse.json({ error: "Forbidden" }, { status: 403 });
       }
 
-      if (customer) {
-        // Customer: hanya booking miliknya (guest booking tanpa userId → 403)
-        if (!booking.userId || booking.userId !== customer.userId) {
-          return NextResponse.json({ error: "Forbidden" }, { status: 403 });
+      const customerAllowed = Boolean(
+        customer?.role === "customer" && booking.userId && booking.userId === customer.userId,
+      );
+
+      let ownerAllowed = false;
+      if (!customerAllowed && owner && owner.ownerId) {
+        if (owner.role === "venue_staff") {
+          ownerAllowed = (owner.assignedVenueIds ?? []).includes(booking.venueId);
+        } else if (owner.role === "owner") {
+          const venues = await adapter.getVenuesByOwner(owner.ownerId);
+          ownerAllowed = venues.some((v) => v.id === booking.venueId);
         }
-      } else if (owner && owner.ownerId) {
-        // Owner: hanya booking di venue miliknya
-        const venues = await adapter.getVenuesByOwner(owner.ownerId);
-        if (!venues.some((v) => v.id === booking.venueId)) {
-          return NextResponse.json({ error: "Forbidden" }, { status: 403 });
-        }
-      } else {
+      }
+
+      if (!customerAllowed && !ownerAllowed) {
         return NextResponse.json({ error: "Forbidden" }, { status: 403 });
       }
     }

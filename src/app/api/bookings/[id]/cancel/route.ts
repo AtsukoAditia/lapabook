@@ -38,7 +38,7 @@ export async function POST(
     }
 
     const canCancel =
-      booking.booking_status === "waiting_payment" || booking.payment_status === "unpaid";
+      booking.booking_status === "waiting_payment" && booking.payment_status === "unpaid";
 
     if (!canCancel) {
       return NextResponse.json(

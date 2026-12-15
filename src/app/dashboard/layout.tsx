@@ -26,6 +26,8 @@ const ownerNav: { href: string; label: string; icon: LucideIcon }[] = [
   { href: "/dashboard/venues", label: "Venue Saya", icon: Building2 },
   { href: "/dashboard/staff", label: "Staf Kasir", icon: Users },
   { href: "/dashboard/analytics", label: "Analytics", icon: TrendingUp },
+  { href: "/dashboard/iklan", label: "Iklan Daerah", icon: Zap },
+  { href: "/dashboard/turnamen", label: "Turnamen", icon: BarChart3 },
   { href: "/dashboard/payouts", label: "Penarikan", icon: Wallet },
   { href: "/dashboard/settings", label: "Pengaturan", icon: Settings },
 ];

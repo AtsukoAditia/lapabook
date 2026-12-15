@@ -13,12 +13,14 @@ export default function OwnerLoginPage() {
   const [loading, setLoading] = useState(false);
   const [checkingSession, setCheckingSession] = useState(true);
 
-  // If already logged in as owner, redirect to dashboard
+  // If already logged in as owner or venue_staff, redirect to appropriate dashboard
   useEffect(() => {
     fetch("/api/auth/owner/session")
       .then((r) => r.json())
       .then((d) => {
-        if (d.user?.role === "owner") {
+        if (d.user?.role === "venue_staff") {
+          router.replace("/dashboard/kasir");
+        } else if (d.user?.role === "owner") {
           router.replace("/dashboard");
         } else {
           setCheckingSession(false);
@@ -53,7 +55,7 @@ export default function OwnerLoginPage() {
         return;
       }
 
-      window.location.href = "/dashboard";
+      window.location.href = data.user?.role === "venue_staff" ? "/dashboard/kasir" : "/dashboard";
     } catch {
       setError("Terjadi kesalahan. Coba lagi.");
     } finally {
@@ -69,13 +71,13 @@ export default function OwnerLoginPage() {
             <Zap aria-hidden={true} className="h-8 w-8 text-white" />
           </div>
           <h1 className="text-2xl font-black text-white">
-            Lapang<span className="text-emerald-300">in</span>
+            Lapa<span className="text-emerald-300">book</span>
           </h1>
-          <p className="text-emerald-200/70 mt-2">Owner Dashboard</p>
+          <p className="text-emerald-200/70 mt-2">Portal Owner &amp; Kasir Venue</p>
         </div>
 
         <form onSubmit={handleSubmit} className="bg-white/10 backdrop-blur-xl rounded-2xl border border-white/20 p-8 shadow-2xl">
-          <h2 className="flex items-center gap-2 text-xl font-bold text-white mb-6"><LandPlot aria-hidden={true} className="h-6 w-6" /> Masuk sebagai Owner</h2>
+          <h2 className="flex items-center gap-2 text-xl font-bold text-white mb-6"><LandPlot aria-hidden={true} className="h-6 w-6" /> Masuk Owner / Kasir</h2>
 
           {error && (
             <div className="mb-4 p-3 bg-red-500/20 border border-red-500/30 rounded-xl text-red-300 text-sm">

@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { requireOwnerScope } from "@/lib/auth/guards";
 import { getDatabaseAdapter } from "@/lib/adapters";
+import { LoyaltyService } from "@/lib/services/loyalty-service";
 import { z } from "zod";
 
 const settleSchema = z.object({ bookingId: z.string().min(1) });
@@ -30,6 +31,26 @@ export async function POST(request: NextRequest) {
     return NextResponse.json({ error: `Status ${booking.paymentStatus} tidak bisa disettle` }, { status: 409 });
   }
 
-  const updated = await adapter.updateBookingStatus(booking.id, "confirmed", "paid");
-  return NextResponse.json({ ok: true, booking: { id: updated.id, paymentStatus: updated.paymentStatus } });
+  const remaining = Math.max(0, booking.totalPrice - (booking.paidAmount ?? 0));
+  const updated = remaining > 0
+    ? await adapter.confirmPayment(booking.id, session.userId, remaining)
+    : await adapter.updateBookingStatus(booking.id, "confirmed", "paid");
+
+  await adapter.createAuditLog({
+    action: "payment_confirmed",
+    targetType: "booking",
+    targetId: booking.id,
+    actorType: "admin",
+    actorId: session.userId,
+    details: `Settlement tunai ${booking.bookingCode} oleh ${session.name}`,
+    previousValue: "dp_paid",
+    newValue: "paid",
+  }).catch(() => {});
+
+  if (booking.userId && updated.paymentStatus === "paid") {
+    const loyalty = new LoyaltyService(adapter);
+    await loyalty.awardBookingPoints(booking.userId, booking.id, booking.totalPrice, booking.bookingCode).catch(() => {});
+  }
+
+  return NextResponse.json({ ok: true, booking: { id: updated.id, paymentStatus: updated.paymentStatus, paidAmount: updated.paidAmount } });
 }
